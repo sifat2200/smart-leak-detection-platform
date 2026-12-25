@@ -83,7 +83,7 @@ nav{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50;displ
 
 /* ---------- hero ---------- */
 .hero{position:relative;padding-top:96px;text-align:center}
-#net{position:absolute;left:0;top:0;width:100%;height:560px;display:block;pointer-events:none}
+#net{position:absolute;left:0;top:0;width:100%;height:440px;display:block;pointer-events:none}
 .hero .wrap{position:relative}
 .hero h1{max-width:680px;margin-inline:auto;padding-bottom:4px;
   background:linear-gradient(90deg,#FFFFFF,#9B9B9B);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -93,6 +93,14 @@ nav{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50;displ
 .quiet{color:var(--muted);text-decoration:underline;text-underline-offset:4px;transition:color .3s var(--ease);padding:8px 0}
 .quiet:hover{color:var(--text)}
 .proof{margin-top:16px;color:var(--muted)}
+
+/* ---------- the street at night ---------- */
+.street{position:relative;margin-top:32px}
+#city{display:block;width:100%;height:320px}
+.clockbar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 24px;align-items:center;text-align:left;margin-top:16px}
+.clock{min-width:6.5ch}
+.clockbar input{width:100%;height:32px;accent-color:var(--leak);cursor:pointer}
+.clockbar p{grid-column:1/-1;color:var(--muted)}
 
 /* ---------- console: the product itself ---------- */
 .console{margin-top:48px;text-align:left;background:var(--s1);border:1px solid var(--line);border-radius:24px;padding:8px;position:relative}
@@ -284,6 +292,18 @@ footer a:hover{color:var(--text)}
       <a class="quiet button-md" href="#queue">Explore the live queue</a>
     </div>
     <p class="proof body-6">116 automated tests and a final test on 30 unseen datasets. All data is synthetic.</p>
+  </div>
+
+  <div class="street">
+    <canvas id="city" role="img" aria-label="A street water network. As evening turns to night the windows go dark, but one buried pipe keeps leaking."></canvas>
+    <div class="wrap clockbar">
+      <output class="clock heading-5 num" id="clock" for="time">6:00 pm</output>
+      <input type="range" id="time" min="18" max="27" step="0.05" value="18" aria-label="Time of night">
+      <p class="caption-5">An illustration of the idea, not measured data. Drag the slider to move through the night.</p>
+    </div>
+  </div>
+
+  <div class="wrap">
 
     <div class="console" id="queue" style="scroll-margin-top:80px">
       <div class="bar">
@@ -462,7 +482,7 @@ const spy = new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) r
 
 /* ---------------- quiet pipe network behind the headline ---------------- */
 const cv = $("net"), cx = cv.getContext("2d");
-let W=0, H=0, pipes=[], leak=null, seen=true;
+let W=0, H=0, pipes=[], seen=true;
 function layout(){
   const d = Math.min(devicePixelRatio||1,2);
   W = cv.clientWidth; H = cv.clientHeight; cv.width=W*d; cv.height=H*d; cx.setTransform(d,0,0,d,0,0);
@@ -471,12 +491,9 @@ function layout(){
   pipes = [
     L([[0,128],[m*.45,128],[m*.45,232],[m*.85,232]]),
     L([[0,344],[m*.25,344],[m*.25,280],[m*.7,280],[m*.7,400],[m*.95,400]]),
-    L([[0,456],[m*.55,456],[m*.55,512],[m,512]]),
     R([[0,160],[m*.3,160],[m*.3,96],[m*.8,96]]),
-    R([[0,272],[m*.6,272],[m*.6,368],[m*.92,368]]),
-    R([[0,440],[m*.4,440],[m*.4,496],[m*.9,496]])
+    R([[0,272],[m*.6,272],[m*.6,368],[m*.92,368]])
   ].map(p=>{ const seg = p.slice(1).map((b,i)=>Math.hypot(b[0]-p[i][0],b[1]-p[i][1])); return {p,seg,len:seg.reduce((a,b)=>a+b,0)}; });
-  leak = pipes[4].p[2];
 }
 function at(o,d){
   for(let i=0;i<o.seg.length;i++){
@@ -495,16 +512,107 @@ function draw(t){
     for(let j=0;j<6;j++){ if(d-j*5<0) break; const [x,y]=at(o,d-j*5);
       cx.globalAlpha=.8*(1-j/6); cx.fillStyle="#7DD3FC"; cx.beginPath(); cx.arc(x,y,2,0,7); cx.fill(); }
   }});
-  /* one point keeps losing water */
-  const [lx,ly]=leak;
-  for(let k=0;k<3;k++){ const p = still ? (k+1)/4 : (t/2400 + k/3)%1;
-    cx.globalAlpha=(1-p)*.8; cx.strokeStyle="#FB7185"; cx.beginPath(); cx.arc(lx,ly,4+p*28,0,7); cx.stroke(); }
-  cx.globalAlpha=1; cx.fillStyle="#FB7185"; cx.beginPath(); cx.arc(lx,ly,4,0,7); cx.fill();
+  cx.globalAlpha=1;
 }
 function frame(t){ if(seen) draw(t); requestAnimationFrame(frame); }
 new ResizeObserver(()=>{ layout(); draw(performance.now()); }).observe(cv);
 new IntersectionObserver(e=>{ seen=e[0].isIntersecting; }).observe(cv);
 layout(); if(still) draw(0); else requestAnimationFrame(frame);
+
+/* ---------------- the street at night ---------------- */
+{
+  const cv = $("city"), cx = cv.getContext("2d"), slider = $("time");
+  const CURVE = [[18,.85],[20,1],[22,.62],[23,.42],[24,.24],[25,.11],[26,.06],[27,.05]], LEAK = .17;
+  const INK = "#D4D4D4", SOIL = "#1F1F1F";
+  let W=0, H=0, houses=[], drops=[], spray=[], hour=18, auto=!still, acc=0, leakAcc=0, last=0, seen=true;
+  const demand = h => { for(let i=1;i<CURVE.length;i++){ const [a,va]=CURVE[i-1],[b,vb]=CURVE[i]; if(h<=b) return va+(vb-va)*(h-a)/(b-a); } return CURVE.at(-1)[1]; };
+  const ground = () => H*.56, mainY = () => H*.80;
+  const leakX = () => { const k = Math.floor(houses.length*.6); return (houses[k].x+houses[k-1].x)/2; };
+  function layout(){
+    const d = Math.min(devicePixelRatio||1,2);
+    W = cv.clientWidth; H = cv.clientHeight; cv.width = W*d; cv.height = H*d; cx.setTransform(d,0,0,d,0,0);
+    const n = Math.max(3, Math.min(8, Math.floor(W/150))), gap = (W-90)/n;
+    houses = Array.from({length:n},(_,i)=>({ x:70+gap*i+gap/2, w:Math.min(84,gap*.62), h:46+((i*37)%48),
+      bedtime:21.2+((i*1.7)%3.6), clinic:i===1 }));
+    drops = []; spray = [];
+  }
+  function scene(){
+    const g = ground(), m = mainY();
+    cx.clearRect(0,0,W,H);
+    cx.strokeStyle = SOIL; cx.lineWidth = 1; cx.beginPath();
+    for(let x=-H;x<W;x+=22){ cx.moveTo(x,H); cx.lineTo(x+(H-g),g); }
+    cx.stroke();
+    cx.strokeStyle = INK; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(0,g); cx.lineTo(W,g); cx.stroke();
+    /* pipes drawn as a double line, as on a utility drawing */
+    const pipe = (x1,y1,x2,y2,wd) => [[INK,wd],["#000000",wd-3]].forEach(([c,w])=>{
+      cx.strokeStyle=c; cx.lineWidth=w; cx.beginPath(); cx.moveTo(x1,y1); cx.lineTo(x2,y2); cx.stroke(); });
+    pipe(0,m,houses.at(-1).x+7,m,18);
+    houses.forEach(s=>pipe(s.x,g,s.x,m-7,11));
+    cx.fillStyle = "#181818"; cx.strokeStyle = INK; cx.lineWidth = 1.5;
+    cx.beginPath(); cx.arc(34,m,19,0,7); cx.fill(); cx.stroke();
+    const a = -2.4 + (demand(hour)+LEAK)*3.6 - 1.57;
+    cx.beginPath(); cx.moveTo(34,m); cx.lineTo(34+13*Math.cos(a),m+13*Math.sin(a)); cx.stroke();
+    cx.fillStyle = "#9B9B9B"; cx.font = "500 12px Geist,sans-serif"; cx.textAlign = "left"; cx.fillText("district meter",8,m-28);
+    houses.forEach(s=>{
+      const x = s.x-s.w/2, y = g-s.h;
+      cx.fillStyle = "#000000"; cx.fillRect(x,y,s.w,s.h);
+      cx.strokeStyle = INK; cx.lineWidth = 1.5; cx.strokeRect(x,y,s.w,s.h);
+      cx.beginPath();
+      if(s.clinic){ cx.moveTo(s.x-7,y-12); cx.lineTo(s.x+7,y-12); cx.moveTo(s.x,y-19); cx.lineTo(s.x,y-5); }
+      else { cx.moveTo(x-5,y); cx.lineTo(s.x,y-20); cx.lineTo(x+s.w+5,y); }
+      cx.stroke();
+      for(let c=0;c<2;c++){
+        const wx = x+s.w*(.16+c*.46), wy = y+12, ww = s.w*.22;
+        if(s.clinic || (hour < s.bedtime && !(c===1 && hour>s.bedtime-1))){ cx.fillStyle="#FCD34D"; cx.fillRect(wx,wy,ww,15); }
+        cx.strokeRect(wx,wy,ww,15);
+      }
+    });
+    cx.fillStyle = "#7DD3FC";
+    drops.forEach(p=>{ cx.beginPath(); cx.arc(p.x,p.y,3,0,7); cx.fill(); });
+    cx.fillStyle = "#FB7185";
+    spray.forEach(p=>{ cx.globalAlpha=Math.max(0,p.life); cx.beginPath(); cx.arc(p.x,p.y,2.4,0,7); cx.fill(); });
+    /* the mark appears once the night is quiet enough to notice the leak */
+    const show = Math.min(1,Math.max(0,(hour-24)/1.5)), lx = leakX();
+    if(show>0){
+      cx.globalAlpha = show; cx.strokeStyle = "#FB7185"; cx.lineWidth = 2.5;
+      cx.beginPath(); cx.arc(lx,m,26+(still?0:Math.sin(performance.now()/380)*3),0,7); cx.stroke();
+      cx.font = "600 14px Geist,sans-serif"; cx.textAlign = "center";
+      cx.fillText("suspected leak, send someone to check", Math.min(Math.max(lx,135),W-135), Math.min(H-8,m+52));
+    }
+    cx.globalAlpha = 1;
+  }
+  function step(dt){
+    const m = mainY(), g = ground(), lx = leakX();
+    acc += dt*demand(hour)*26; leakAcc += dt*LEAK*26;
+    while(acc>=1){ acc--; const s = houses[Math.random()*houses.length|0];
+      if(s.clinic||hour<s.bedtime||Math.random()<.12) drops.push({x:53,y:m,to:s.x}); }
+    while(leakAcc>=1){ leakAcc--; drops.push({x:53,y:m,to:lx,leak:true}); }
+    const v = Math.max(170,W*.22)*dt;
+    drops = drops.filter(p=>{
+      if(p.x<p.to){ p.x = Math.min(p.to,p.x+v); return true; }
+      if(p.leak){ for(let i=0;i<3;i++) spray.push({x:lx,y:m-8,vx:(Math.random()-.5)*90,vy:-30-Math.random()*75,life:1}); return false; }
+      p.y -= v*.6; return p.y>g;
+    });
+    spray = spray.filter(p=>{ p.life-=dt*.9; p.vy+=150*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; return p.life>0; });
+  }
+  const readout = () => {
+    const h = hour%24, hh = Math.floor(h), mm = Math.floor((h-hh)*60/5)*5;
+    $("clock").textContent = `${((hh+11)%12)+1}:${String(mm).padStart(2,"0")} ${hh<12?"am":"pm"}`;
+  };
+  const render = () => { scene(); readout(); };
+  const settle = () => { for(let i=0;i<120;i++) step(.033); render(); };
+  function tick(t){
+    const dt = Math.min(.05,(t-last)/1000||0); last = t;
+    if(seen){ if(auto){ hour = Math.min(27,hour+dt*.85); slider.value = hour; if(hour>=27) auto = false; } step(dt); render(); }
+    requestAnimationFrame(tick);
+  }
+  slider.addEventListener("input",()=>{ auto = false; hour = +slider.value; if(still) settle(); });
+  new ResizeObserver(()=>{ layout(); if(still) settle(); else render(); }).observe(cv);
+  new IntersectionObserver(e=>{ seen = e[0].isIntersecting; }).observe(cv);
+  layout();
+  if(still){ hour = 27; slider.value = 27; settle(); } else requestAnimationFrame(tick);
+  document.fonts.ready.then(render);
+}
 
 /* ---------------- the queue ---------------- */
 const data = JSON.parse($("data").textContent);

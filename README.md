@@ -19,6 +19,10 @@ These are from the project website, which shows real output of the platform on s
 
 ![Website home page](docs/media/home.png)
 
+**The street at night**: windows go dark, but one buried pipe keeps leaking. This drawing is an illustration, not measured data.
+
+![Street water network at 3 a.m. with a suspected leak](docs/media/street.png)
+
 **Tonight's queue**: each area with its night flow, confidence and reasons.
 
 ![Ranked queue with the detail of one area](docs/media/queue.png)
