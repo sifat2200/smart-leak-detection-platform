@@ -95,7 +95,7 @@ These are from the project website, which shows real output of the platform on s
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TD
     DATA["Synthetic data<br/>flow, pressure, work orders,<br/>citizen reports"] --> ING["Ingest and validation<br/>bad rows rejected"]
     ING --> DB[("SQLite")]
     DB --> T["Temporal<br/>leak, billing or surge"]
