@@ -1,6 +1,6 @@
 # Validation approach
 
-Run `python -m scripts.validate_models`. It writes `docs/VALIDATION_RESULTS.md`, and `pytest -q` runs 115 automated tests.
+Run `python -m scripts.validate_models`. It writes `docs/VALIDATION_RESULTS.md`, and `pytest -q` runs 116 automated tests.
 
 ## 1. Temporal classifier: synthetic held-out test
 

@@ -35,7 +35,7 @@ pip install -r requirements.txt
 ## ঘ. যাচাই: সব ঠিক আছে কি না (প্রায় ১ মিনিট)
 
 ```powershell
-python -m pytest -q                      # প্রত্যাশিত: 111 passed (A-র 72 + B-র platform/UI/cache 39)
+python -m pytest -q                      # প্রত্যাশিত: 116 passed (A-র 77 + B-র platform/UI/cache 39)
 python -m scripts.validate_models        # প্রত্যাশিত: real rows ok=True; scenario checks 11/11; robustness ok=True
 python -m app.cli load                   # baseline + generated history লোড
 python -m app.cli invalid-test           # প্রত্যাশিত: rejected 6, accepted 0

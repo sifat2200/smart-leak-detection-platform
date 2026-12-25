@@ -1,8 +1,8 @@
 # Rulebook checklist (NeuraHack 2026 problem statement)
 
 Status: ✅ done and checked · ⚠️ done, not yet verified in the target environment · ❌ open.
-Automated evidence: `pytest -q` runs 115 tests (76 intelligence/ingest/scenario/contract/guardrail tests,
-8 platform tests, 2 cross-process cache tests, 5 UI-rule unit tests, 24 UI tests on the real backend including the Overview page and design rules).
+Automated evidence: `pytest -q` runs 116 tests (77 intelligence/ingest/scenario/contract/guardrail tests,
+7 platform tests, 2 cross-process cache tests, 5 UI-rule unit tests, 25 UI tests on the real backend including the Overview page and design rules).
 
 ## §6 Functional expectations
 
