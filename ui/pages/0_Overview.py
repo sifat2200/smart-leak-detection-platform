@@ -151,7 +151,7 @@ st.markdown(
     '<div class="wlp-tiles">'
     '<div class="wlp-tile"><div class="l caption-4">Load test, 50 operators</div><div class="v heading-4">0 errors</div><div class="h caption-5">4,570 requests in 2 minutes on Docker</div></div>'
     '<div class="wlp-tile"><div class="l caption-4">Queue latency</div><div class="v heading-4">11 ms</div><div class="h caption-5">p95 under that load</div></div>'
-    '<div class="wlp-tile"><div class="l caption-4">Automated tests</div><div class="v heading-4">108</div><div class="h caption-5">ingest, roles, fusion, cases, UI</div></div>'
+    '<div class="wlp-tile"><div class="l caption-4">Automated tests</div><div class="v heading-4">116</div><div class="h caption-5">ingest, roles, fusion, cases, UI</div></div>'
     '<div class="wlp-tile"><div class="l caption-4">Invalid ingest</div><div class="v heading-4">6 of 6</div><div class="h caption-5">rows rejected with a reason</div></div>'
     '</div>', unsafe_allow_html=True)
 

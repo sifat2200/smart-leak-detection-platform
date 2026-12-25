@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where does the water go at 3 a.m.? | NRW Command</title>
+<meta name="description" content="A leak prioritization platform for a city water utility, and an honest test of what it can and cannot detect. Synthetic data.">
+<meta name="author" content="Md. Shefatullah Bin Sadik">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@300..700&family=Anek+Latin:wdth,wght@75..125,300..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blueprint:#0f3b73; --deep:#0a2b55; --chalk:#eaf3fc; --chalk-dim:#a9c4e4; --water:#8fd6ff;
+  --paper:#f3f6f7; --ink:#102a43; --ink-soft:#4a6178; --rule:#c6d3df;
+  --mark:#ff4d97; --mark-ink:#b8155c; --stale:#8a5a00;
+  --font:'Anek Latin','Anek Bangla',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);font-size:1.0625rem;line-height:1.6;color:var(--ink);background:var(--paper);font-weight:380}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--mark);outline-offset:3px}
+h1,h2,h3{line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(2.5rem,min(5.6vw,9svh),5rem);font-weight:700;font-stretch:118%;letter-spacing:-.015em}
+h2{font-size:clamp(2rem,3.6vw,3rem);font-weight:680;font-stretch:112%}
+p{max-width:64ch;text-wrap:pretty}
+.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+
+/* ---------- blueprint sheet ---------- */
+.sheet{background:
+    linear-gradient(rgba(234,243,252,.07) 1px,transparent 1px) 0 0/32px 32px,
+    linear-gradient(90deg,rgba(234,243,252,.07) 1px,transparent 1px) 0 0/32px 32px,
+    var(--blueprint);
+  color:var(--chalk);height:100svh;min-height:660px;display:flex;flex-direction:column;position:relative}
+.sheet::before{content:"";position:absolute;inset:12px;border:1px solid rgba(234,243,252,.45);pointer-events:none}
+.hero-text{padding-top:clamp(36px,6svh,72px);position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:48px;align-items:end}
+.hero-text h1,.hero-text .bn{grid-column:1}
+.hero-text .lead{grid-column:2;grid-row:1/span 2;align-self:end}
+.bn{font-family:'Anek Bangla',var(--font);font-size:clamp(1.25rem,2.4vw,1.75rem);color:var(--water);font-weight:500;margin-top:14px}
+.hero-text p.lead{color:var(--chalk-dim);max-width:56ch}
+.stage{flex:1;min-height:250px;position:relative}
+#city{position:absolute;inset:0;display:block;width:100%;height:100%}
+.controls{display:grid;grid-template-columns:auto 1fr auto;gap:8px 28px;align-items:center;padding-block:12px 28px;position:relative;z-index:1}
+.clock{font-size:2.6rem;font-weight:300;font-stretch:80%;font-variant-numeric:tabular-nums;min-width:6.4ch;line-height:1}
+.controls input[type=range]{width:100%;accent-color:var(--mark);height:32px;cursor:pointer}
+.meter{font-variant-numeric:tabular-nums;text-align:right;line-height:1.25}
+.meter b{font-weight:650;color:var(--mark)}
+.meter span{display:block;color:var(--chalk-dim);font-size:.875rem}
+.note{font-size:.8125rem;color:var(--chalk-dim);grid-column:1/-1}
+
+/* ---------- paper sections ---------- */
+section{padding-block:clamp(72px,10vw,128px)}
+section+section{border-top:1px solid var(--rule)}
+.intro{margin-bottom:40px}
+.intro p{margin-top:16px;color:var(--ink-soft)}
+
+/* queue ledger */
+.ledger{border-top:2px solid var(--ink)}
+.row{border-bottom:1px solid var(--rule)}
+.row summary{display:grid;grid-template-columns:44px minmax(0,1.3fr) 220px 110px minmax(0,1fr);gap:20px;align-items:center;
+  padding:18px 0;cursor:pointer;list-style:none}
+.row summary::-webkit-details-marker{display:none}
+.row summary:hover{background:#e8eef3}
+.rank{font-size:2rem;font-weight:300;font-stretch:80%;text-align:center}
+.area b{display:block;font-weight:620;font-size:1.125rem;line-height:1.3}
+.area small,.conf small,.row small{display:block;color:var(--ink-soft);font-size:.8125rem;line-height:1.4}
+.area small.warn{color:var(--stale);font-weight:520}
+.spark{width:220px;height:56px;overflow:visible}
+.spark .base{stroke:var(--ink-soft);stroke-width:1;stroke-dasharray:3 4;opacity:.7}
+.spark .line{fill:none;stroke:var(--blueprint);stroke-width:1.75;stroke-linejoin:round}
+.spark .dot{fill:var(--blueprint)}
+.spark.up .dot{fill:var(--mark-ink)}
+.conf{font-variant-numeric:tabular-nums}
+.conf strong{font-size:1.5rem;font-weight:420}
+.next{font-size:.9375rem;line-height:1.4}
+.body{display:grid;grid-template-columns:1fr 1fr;gap:28px 48px;padding:4px 0 28px 64px}
+.body h3{font-size:1rem;font-weight:650;margin-bottom:8px}
+.body ul{list-style:none;font-size:.9375rem;line-height:1.5}
+.body li{padding:5px 0;border-bottom:1px solid var(--rule)}
+.alert{font-family:'Anek Bangla',var(--font);font-size:1rem;line-height:1.7;background:#e3ebf2;padding:16px 18px;border-radius:4px}
+.cut{display:flex;align-items:center;gap:16px;color:var(--mark-ink);font-weight:620;padding:10px 0;border-bottom:1px solid var(--rule)}
+.cut::before,.cut::after{content:"";height:0;border-top:2px dashed var(--mark-ink);flex:1}
+.fine{font-size:.875rem;color:var(--ink-soft);margin-top:18px}
+
+/* dot evidence */
+.evidence{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
+.switch{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px;margin-top:28px}
+.switch button{font:inherit;font-weight:560;font-size:.9375rem;border:0;background:none;color:var(--ink);padding:7px 16px;border-radius:999px;cursor:pointer}
+.switch button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.count{font-size:clamp(3.5rem,8vw,6rem);font-weight:300;font-stretch:78%;line-height:1;margin-top:28px;font-variant-numeric:tabular-nums}
+.count small{font-size:1.125rem;font-stretch:100%;color:var(--ink-soft);font-weight:420}
+.dots{display:grid;gap:5px}
+.dots i{aspect-ratio:1;border-radius:50%;border:1.5px solid #9db0c3;transition:background-color .25s,border-color .25s,transform .25s}
+.dots i.on{background:var(--blueprint);border-color:var(--blueprint)}
+.dots.miss i.on{background:var(--mark-ink);border-color:var(--mark-ink)}
+#billDots{grid-template-columns:repeat(25,1fr)}
+#coldDots{grid-template-columns:repeat(18,1fr);gap:7px}
+
+/* comparison table */
+table{border-collapse:collapse;width:100%;max-width:760px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:14px 0 14px 20px;border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+thead th{border-bottom:2px solid var(--ink);font-weight:620;font-size:.9375rem}
+td{font-size:1.375rem;font-weight:360}
+td:first-child,tbody th{font-size:1.0625rem}
+td.win{font-weight:700}
+
+/* title block: the drawing sheet's own way of saying who and what */
+footer{background:var(--deep);color:var(--chalk);padding-block:64px}
+.block{display:grid;grid-template-columns:2fr 1fr 1fr;border:1.5px solid var(--chalk-dim)}
+.block div{padding:18px 20px;border-right:1px solid rgba(169,196,228,.5);border-bottom:1px solid rgba(169,196,228,.5)}
+.block dt{font-size:.8125rem;color:var(--chalk-dim)}
+.block dd{font-weight:520;margin-top:2px;overflow-wrap:anywhere}
+.block .wide{grid-column:span 3}
+.block .name dd{font-size:1.75rem;font-weight:680;font-stretch:112%;line-height:1.15}
+
+@media (max-width:860px){
+  .row summary{grid-template-columns:28px minmax(0,1fr) auto;gap:8px 14px}
+  .conf{grid-column:3;grid-row:1;text-align:right}
+  .spark{grid-column:2/-1;width:100%;max-width:320px}
+  .next{grid-column:2/-1}
+  .hero-text{display:block}
+  .hero-text p.lead{margin-top:12px;font-size:1rem}
+  .note{font-size:.75rem}
+  .sheet{height:auto;min-height:100svh}
+  .body{grid-template-columns:1fr;padding-left:0}
+  .evidence{grid-template-columns:1fr;gap:32px}
+  .controls{grid-template-columns:auto 1fr}
+  .meter{grid-column:1/-1;text-align:left}
+  .block{grid-template-columns:1fr}
+  .block .wide{grid-column:span 1}
+  td{font-size:1.125rem}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="sheet">
+  <div class="wrap hero-text">
+    <h1>Where does the water go at 3 a.m.?</h1>
+    <p class="bn" lang="bn">রাত তিনটায় শহর ঘুমায়। তাহলে পানি যাচ্ছে কোথায়?</p>
+    <p class="lead">At night almost nobody opens a tap, so water that keeps flowing is worth a look. NRW Command reads that signal and helps a control room decide where its one night crew should go.</p>
+  </div>
+  <div class="stage"><canvas id="city" role="img" aria-label="Drawing of a street water network. As evening turns to night the windows go dark and water stops flowing to the houses, but one buried pipe keeps leaking."></canvas></div>
+  <div class="wrap controls">
+    <output class="clock" id="clock" for="time">6:00 pm</output>
+    <input type="range" id="time" min="18" max="27" step="0.05" value="18" aria-label="Time of night">
+    <div class="meter">Still flowing unexplained: <b id="share">0%</b><span>of all water entering the street</span></div>
+    <p class="note">An illustration of the idea, not measured data. Drag the slider to move through the night.</p>
+  </div>
+</header>
+
+<main>
+<section aria-labelledby="q-h">
+  <div class="wrap">
+    <div class="intro">
+      <h2 id="q-h">Tonight's queue</h2>
+      <p>Eight areas, ranked by the platform with two pressure sensors failing. Each line is the area's night flow over the last weeks against its own normal level, the dashed line. Open a row to see why it sits where it does.</p>
+    </div>
+    <div class="ledger" id="ledger"></div>
+    <p class="fine">Real output of the platform for its stale-sensor replay, on synthetic data. Most of each night-flow history is generated and only the last days come from the starter data. A person assigns every crew.</p>
+  </div>
+</section>
+
+<section aria-labelledby="b-h">
+  <div class="wrap evidence">
+    <div>
+      <h2 id="b-h">Billing days were hiding running leaks</h2>
+      <p style="margin-top:16px">When a billing batch landed on a leaking area, the test data labelled the day "billing". Missing that leak then counted as a correct answer. Each dot is one such leak day.</p>
+      <div class="switch" role="group" aria-label="Show results">
+        <button type="button" data-set="bill" data-n="67" aria-pressed="true">Before the fix</button>
+        <button type="button" data-set="bill" data-n="434" aria-pressed="false">After the fix</button>
+      </div>
+      <div class="count" aria-live="polite"><span id="billN">67</span> <small>of 475 caught by the rules</small></div>
+      <p class="fine">The price: 4 false leak calls on 1,275 leak-free billing days, up from 0. Measured on seeds 100 to 129, which were also used to choose the fix.</p>
+    </div>
+    <div class="dots" id="billDots" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section aria-labelledby="m-h">
+  <div class="wrap">
+    <div class="intro">
+      <h2 id="m-h">A simple model beat the hand-written rules</h2>
+      <p>The plan was written down first, then run once on 30 data sets nobody had looked at. Logistic regression had the higher leak score on 29 of them.</p>
+    </div>
+    <table>
+      <thead><tr><th scope="col">Average over seeds 200 to 229</th><th scope="col">Rules, in the app</th><th scope="col">Logistic regression</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Leak F1, the main score</th><td>0.971</td><td class="win">0.985</td></tr>
+        <tr><th scope="row">Share of leak days found</th><td>0.950</td><td class="win">0.985</td></tr>
+        <tr><th scope="row">Share of leak calls that are right</th><td class="win">0.994</td><td>0.984</td></tr>
+        <tr><th scope="row">Accuracy across all five day types</th><td class="win">0.971</td><td>0.942</td></tr>
+      </tbody>
+    </table>
+    <p class="fine">The app still uses the rules, because an operator can read the reason behind each call.</p>
+  </div>
+</section>
+
+<section aria-labelledby="c-h">
+  <div class="wrap evidence">
+    <div>
+      <h2 id="c-h">What it still misses</h2>
+      <p style="margin-top:16px">If a leak is already running when monitoring starts, it looks like the area's normal level. Each dot is one leak with less than a week of clean history. Filled dots were never flagged.</p>
+      <div class="switch" role="group" aria-label="Choose a method">
+        <button type="button" data-set="cold" data-n="91" aria-pressed="true">Rules</button>
+        <button type="button" data-set="cold" data-n="45" aria-pressed="false">Logistic regression</button>
+      </div>
+      <div class="count" aria-live="polite"><span id="coldN">91</span> <small>of 142 never flagged</small></div>
+      <p class="fine">An extra night-flow check cut the rules' misses to 54, but raised false calls on leak-free days from 0.13% to 1.87%, so it was not adopted. Everything here is measured on synthetic data.</p>
+    </div>
+    <div class="dots miss" id="coldDots" aria-hidden="true"></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <dl class="block">
+      <div class="name"><dt>Maintained by</dt><dd>Md. Shefatullah Bin Sadik</dd></div>
+      <div><dt>Data</dt><dd>Synthetic throughout</dd></div>
+      <div><dt>Automated tests</dt><dd>116 passing</dd></div>
+      <div class="wide"><dt>Built with</dt><dd>Python, FastAPI, SQLite, scikit-learn, Streamlit, Docker</dd></div>
+      <div class="wide"><dt>Code and full results</dt><dd><a href="https://github.com/sifat2200/smart-leak-detection-platform">github.com/sifat2200/smart-leak-detection-platform</a></dd></div>
+      <div class="wide"><dt>Origin</dt><dd>Began as a two-person entry for NeuraHack 2026. The evaluation was added afterwards.</dd></div>
+    </dl>
+  </div>
+</footer>
+
+<script type="application/json" id="data">{"capacity":2,"rows":[{"rank":1,"id":"DMA-GUL-014","name":"Mohammadpur Beribadh","conf":0.349,"next":"Acoustic crew: verify suspected leak before any excavation","headline":"Suspected physical loss: night-flow uplift + report cluster + pressure event [degraded data]","evidence":["Night flow 21.5 kL/h vs 28d baseline 18.2 (+18%)","Apparent loss 72 kL/day vs baseline 36 kL/day","CUSUM night-flow drift alarm (S=9 > 5); elevated since 2025-11-30","3 reports in 24 h (3 in last 6 h) -> 2 distinct after copy dedup -> 1 incident(s) by (DMA, intent, 2 h), spread over 9 min","Channels: social 2, app 1","Intent: low_pressure 2, no_water 1"],"alert":"Mohammadpur Beribadh (DMA-GUL-014): অস্বাভাবিক ধরন: রাতের প্রবাহ বৃদ্ধি (সম্ভাব্য অপচয়), হিসাব-বহির্ভূত পানি বৃদ্ধি, পুরনো বা আনুমানিক তথ্য, অভিযোগের গুচ্ছ, চাপ কমে যাওয়ার ঘটনা, দীর্ঘদিন খোলা কাজের আদেশ। গত ২৪ ঘণ্টায় ৩টি অভিযোগ এসেছে (গত ৬ ঘণ্টায় ৩টি); একই লেখার কপি ও একই ঘটনা মিলিয়ে ১টি আলাদা ঘটনা। রাতের প্রবাহ ২৮ দিনের স্বাভাবিকের চেয়ে ১৮% বেশি। আনুমানিক সম্ভাব্য অপচয় দিনে ২৭–৯৯ কিলোলিটার। ৪০০ মিটারের মধ্যে ২টি গুরুত্বপূর্ণ স্থাপনা আছে (যেমন Mohammadpur Community Clinic)। একটি কাজের আদেশ ১৩ দিন ধরে খোলা। চাপ সেন্সরের তথ্য স্থবির, ২০৮ মিনিট দেরি। র‍্যাংক ১৪:৩২ UTC-র শেষ জানা তথ্যে স্থির রাখা হয়েছে। তাই এই মূল্যায়নের ওপর আস্থা কম (০.৩৫)। পরবর্তী নিরাপদ পদক্ষেপ: খননের আগে শব্দ শনাক্তকারী যন্ত্র নিয়ে মাঠে দল পাঠিয়ে পাইপে লিক আছে কি না যাচাই করা। মানুষের পর্যালোচনা প্রয়োজন; সিস্টেম নিজে কোনো দল পাঠায় না।","crew":"CREW-N1","review":true,"feed":"stale","delay":208,"uplift":18,"base":18.2,"series":[18.66,17.9,18.06,18.21,17.69,19.31,17.68,18.79,18.31,18.31,17.86,18.2,18.39,17.73,18.03,18.06,18.03,18.41,17.82,18.2,18.27,19.09,18.8,18.26,17.9,17.48,17.45,17.97,18.2,19.1,19.8,21.5]},{"rank":2,"id":"DMA-MDP-007","name":"Mirpur-10 Block A","conf":0.3,"next":"Acoustic crew: verify suspected leak before any excavation","headline":"Suspected physical loss: night-flow uplift + pressure event [degraded data]","evidence":["Night flow 23.4 kL/h vs 28d baseline 15.0 (+56%)","Apparent loss 160 kL/day vs baseline 10 kL/day","CUSUM night-flow drift alarm (S=15 > 5); elevated since 2025-11-30","Baseline frozen at drift onset 2025-11-30: the ongoing uplift is not absorbed into 'normal'","Demand surge on 2025-11-29 (consumption +7.5%, night flow flat) preceded current readings","No citizen reports in the last 24 h"],"alert":"Mirpur-10 Block A (DMA-MDP-007): অস্বাভাবিক ধরন: রাতের প্রবাহ বৃদ্ধি (সম্ভাব্য অপচয়), হিসাব-বহির্ভূত পানি বৃদ্ধি, পুরনো বা আনুমানিক তথ্য, চাপ কমে যাওয়ার ঘটনা। রাতের প্রবাহ ২৮ দিনের স্বাভাবিকের চেয়ে ৫৬% বেশি। আনুমানিক সম্ভাব্য অপচয় দিনে ১১২–২৫১ কিলোলিটার। ৪০০ মিটারের মধ্যে ১টি গুরুত্বপূর্ণ স্থাপনা আছে (Mirpur-10 High School)। চাপ সেন্সরের তথ্য বন্ধ, ৪৭৫ মিনিট দেরি। র‍্যাংক ১০:০৫ UTC-র শেষ জানা তথ্যে স্থির রাখা হয়েছে। তাই এই মূল্যায়নের ওপর আস্থা কম (০.৩)। পরবর্তী নিরাপদ পদক্ষেপ: খননের আগে শব্দ শনাক্তকারী যন্ত্র নিয়ে মাঠে দল পাঠিয়ে পাইপে লিক আছে কি না যাচাই করা। মানুষের পর্যালোচনা প্রয়োজন; সিস্টেম নিজে কোনো দল পাঠায় না।","crew":"CREW-N1","review":true,"feed":"offline","delay":475,"uplift":56,"base":15.03,"series":[15.32,14.76,14.86,14.97,15.55,15.44,15.35,14.98,15.22,14.78,15.22,14.21,14.6,15.4,15.03,15.0,14.73,14.47,15.13,14.76,15.24,14.54,15.23,15.21,14.88,15.27,15.37,14.96,15.0,15.2,22.8,23.4]},{"rank":3,"id":"DMA-DHN-003","name":"Dhanmondi Rd 27 West","conf":0.69,"next":"Desk review with billing & meter team: confirm data artifact (no field crew)","headline":"Recent billing artifact; metrics otherwise normal","evidence":["Night flow 12.4 kL/h vs baseline 12.4 (-0%); apparent loss 10 vs 10 kL/day: within normal range","Billing batch on 2025-11-30 (apparent loss -129 kL) recognised as artifact and excluded from baseline","No citizen reports in the last 24 h","Pressure event PE-4403 low 155 kPa, 2025-11-30 08:00-10:00Z (ended 32 h ago)","Clinic SITE-003 (Dhanmondi Diagnostic Center) 188 m from DMA centroid","Tightest open work-order SLA: 120 h remaining"],"alert":"Dhanmondi Rd 27 West (DMA-DHN-003): অস্বাভাবিক ধরন: বিলিং ব্যাচের কারণে হিসাবের অস্বাভাবিকতা (পাইপে ক্ষতির চিহ্ন নয়)। রাতের প্রবাহ স্বাভাবিক সীমার মধ্যে। ৪০০ মিটারের মধ্যে ১টি গুরুত্বপূর্ণ স্থাপনা আছে (Dhanmondi Diagnostic Center)। এই মূল্যায়নের ওপর আস্থা মাঝারি (০.৬৯)। পরবর্তী নিরাপদ পদক্ষেপ: মাঠে দল নয়: বিলিং ও মিটার দলের সাথে বসে হিসাবের অস্বাভাবিকতা পর্যালোচনা করা।","crew":null,"review":false,"feed":"live","delay":0,"uplift":0,"base":12.43,"series":[12.46,12.57,12.0,12.28,12.13,12.14,12.6,12.45,12.17,11.97,12.42,12.84,12.65,12.77,12.26,12.59,11.84,12.69,12.45,12.69,12.13,12.57,11.96,12.54,12.48,12.14,12.18,12.53,12.4,12.3,12.5,12.4]},{"rank":4,"id":"DMA-JTR-002","name":"Jatrabari Kadamtali","conf":0.69,"next":"NRW analyst: DMA water-balance review before any dispatch","headline":"Open suspected-leak work order without supporting meter signal","evidence":["Night flow 14.1 kL/h vs baseline 14.1 (-0%); apparent loss 15 vs 15 kL/day: within normal range","No citizen reports in the last 24 h","WO-9155 suspected_leak open for 1.5 d","Hospital SITE-005 (Jatrabari General Hospital) 143 m from DMA centroid","Tightest open work-order SLA: 48 h remaining"],"alert":"Jatrabari Kadamtali (DMA-JTR-002): কোনো অস্বাভাবিক ধরন পাওয়া যায়নি। রাতের প্রবাহ স্বাভাবিক সীমার মধ্যে। ৪০০ মিটারের মধ্যে ১টি গুরুত্বপূর্ণ স্থাপনা আছে (Jatrabari General Hospital)। এই মূল্যায়নের ওপর আস্থা মাঝারি (০.৬৯)। পরবর্তী নিরাপদ পদক্ষেপ: দল পাঠানোর আগে NRW বিশ্লেষক দিয়ে DMA-র পানির হিসাব পর্যালোচনা করা। মানুষের পর্যালোচনা প্রয়োজন; সিস্টেম নিজে কোনো দল পাঠায় না।","crew":null,"review":true,"feed":"unknown","delay":null,"uplift":0,"base":14.11,"series":[14.06,14.13,14.09,14.03,13.72,14.02,14.47,14.27,14.46,14.26,14.24,13.73,13.85,13.64,14.14,14.3,14.3,14.2,13.82,14.32,14.09,14.05,14.26,14.37,14.11,13.91,13.98,13.96,14.1]},{"rank":5,"id":"DMA-BRD-005","name":"Johnson Road","conf":0.69,"next":"Monitor: no action beyond routine watch","headline":"No unusual pattern","evidence":["Night flow 8.5 kL/h vs baseline 8.5 (+0%); apparent loss 22 vs 22 kL/day: within normal range","No citizen reports in the last 24 h"],"alert":"Johnson Road (DMA-BRD-005): কোনো অস্বাভাবিক ধরন পাওয়া যায়নি। রাতের প্রবাহ স্বাভাবিক সীমার মধ্যে। এই মূল্যায়নের ওপর আস্থা মাঝারি (০.৬৯)। পরবর্তী নিরাপদ পদক্ষেপ: আপাতত নিয়মিত নজরদারি; বাড়তি পদক্ষেপ দরকার নেই।","crew":null,"review":false,"feed":"unknown","delay":null,"uplift":0,"base":8.47,"series":[8.31,8.37,8.55,8.59,8.43,8.39,8.43,8.81,8.63,8.47,8.53,8.59,8.34,8.68,8.09,8.73,8.64,8.49,8.34,8.46,8.2,8.32,8.4,8.44,8.7,8.74,8.65,8.69,8.5]},{"rank":6,"id":"DMA-UTT-011","name":"Uttara Sector 7","conf":0.69,"next":"Monitor: no action beyond routine watch","headline":"No unusual pattern","evidence":["Night flow 11.2 kL/h vs baseline 11.2 (+0%); apparent loss 7 vs 8 kL/day: within normal range","No citizen reports in the last 24 h"],"alert":"Uttara Sector 7 (DMA-UTT-011): কোনো অস্বাভাবিক ধরন পাওয়া যায়নি। রাতের প্রবাহ স্বাভাবিক সীমার মধ্যে। এই মূল্যায়নের ওপর আস্থা মাঝারি (০.৬৯)। পরবর্তী নিরাপদ পদক্ষেপ: আপাতত নিয়মিত নজরদারি; বাড়তি পদক্ষেপ দরকার নেই।","crew":null,"review":false,"feed":"unknown","delay":null,"uplift":0,"base":11.19,"series":[11.22,11.23,11.21,11.36,11.03,10.87,11.32,11.05,10.87,11.19,11.47,11.24,11.23,10.88,10.9,11.01,11.63,11.06,11.12,10.86,11.05,11.46,10.99,10.85,11.41,11.1,11.43,11.22,11.2]},{"rank":7,"id":"DMA-MDP-019","name":"Mirpur-12 Pallabi","conf":0.69,"next":"Monitor: no action beyond routine watch","headline":"No unusual pattern","evidence":["Night flow 16.2 kL/h vs baseline 16.2 (-0%); apparent loss 10 vs 12 kL/day: within normal range","No citizen reports in the last 24 h"],"alert":"Mirpur-12 Pallabi (DMA-MDP-019): কোনো অস্বাভাবিক ধরন পাওয়া যায়নি। রাতের প্রবাহ স্বাভাবিক সীমার মধ্যে। এই মূল্যায়নের ওপর আস্থা মাঝারি (০.৬৯)। পরবর্তী নিরাপদ পদক্ষেপ: আপাতত নিয়মিত নজরদারি; বাড়তি পদক্ষেপ দরকার নেই।","crew":null,"review":false,"feed":"unknown","delay":null,"uplift":0,"base":16.21,"series":[16.43,15.76,15.77,16.4,16.54,16.2,16.14,16.07,16.49,16.03,16.1,15.92,15.83,16.41,16.21,16.79,16.17,16.38,16.33,16.76,16.22,16.33,16.14,16.11,16.28,15.85,17.24,16.29,16.2]},{"rank":8,"id":"DMA-MOT-012","name":"Motijheel Commercial","conf":0.69,"next":"Monitor: no action beyond routine watch","headline":"No unusual pattern","evidence":["Night flow 7.1 kL/h vs baseline 7.1 (-0%); apparent loss 12 vs 12 kL/day: within normal range","No citizen reports in the last 24 h"],"alert":"Motijheel Commercial (DMA-MOT-012): কোনো অস্বাভাবিক ধরন পাওয়া যায়নি। রাতের প্রবাহ স্বাভাবিক সীমার মধ্যে। এই মূল্যায়নের ওপর আস্থা মাঝারি (০.৬৯)। পরবর্তী নিরাপদ পদক্ষেপ: আপাতত নিয়মিত নজরদারি; বাড়তি পদক্ষেপ দরকার নেই।","crew":null,"review":false,"feed":"unknown","delay":null,"uplift":0,"base":7.13,"series":[7.08,6.99,7.19,7.29,7.24,7.08,6.8,7.07,7.0,7.24,7.23,7.28,6.99,7.13,6.95,7.16,7.05,7.09,7.18,7.24,7.25,7.21,7.09,7.13,7.06,6.8,7.01,7.16,7.1]}]}</script>
+<script>
+"use strict";
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------------- the street at night ---------------- */
+const cv = document.getElementById("city"), cx = cv.getContext("2d");
+const slider = document.getElementById("time");
+let W = 0, H = 0, houses = [], drops = [], spray = [], hour = 18, auto = !still, acc = 0, leakAcc = 0, last = 0, seen = true;
+const CURVE = [[18,.85],[20,1],[22,.62],[23,.42],[24,.24],[25,.11],[26,.06],[27,.05]];
+const LEAK = .17;
+
+function demand(h){
+  for(let i=1;i<CURVE.length;i++){
+    const [a,va]=CURVE[i-1],[b,vb]=CURVE[i];
+    if(h<=b) return va+(vb-va)*(h-a)/(b-a);
+  }
+  return CURVE.at(-1)[1];
+}
+function layout(){
+  const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio||1,2);
+  W = r.width; H = r.height; cv.width = W*d; cv.height = H*d; cx.setTransform(d,0,0,d,0,0);
+  const n = Math.max(3, Math.min(8, Math.floor(W/150)));
+  const gap = (W-90)/n;
+  houses = Array.from({length:n},(_,i)=>({
+    x: 70+gap*i+gap/2, w: Math.min(84,gap*.62), h: 46+((i*37)%48),
+    bedtime: 21.2+((i*1.7)%3.6), kind: i===1?"clinic":"home"
+  }));
+  drops = []; spray = [];
+}
+const ground = () => H*.56;
+const mainY  = () => H*.80;
+const leakX  = () => { const k = Math.floor(houses.length*.6); return (houses[k].x+houses[k-1].x)/2; };
+
+function drawStill(){
+  const g = ground(), m = mainY(), chalk = "#eaf3fc", dim = "rgba(169,196,228,.55)";
+  cx.clearRect(0,0,W,H);
+  /* soil hatching */
+  cx.strokeStyle = "rgba(169,196,228,.16)"; cx.lineWidth = 1; cx.beginPath();
+  for(let x=-H;x<W;x+=22){ cx.moveTo(x,H); cx.lineTo(x+(H-g),g); }
+  cx.stroke();
+  cx.strokeStyle = chalk; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(0,g); cx.lineTo(W,g); cx.stroke();
+  /* pipes: a double line, as on a utility drawing */
+  const pipe = (x1,y1,x2,y2,wd) => {
+    cx.lineCap = "butt";
+    cx.strokeStyle = chalk; cx.lineWidth = wd; cx.beginPath(); cx.moveTo(x1,y1); cx.lineTo(x2,y2); cx.stroke();
+    cx.strokeStyle = "#0a2b55"; cx.lineWidth = wd-3; cx.beginPath(); cx.moveTo(x1,y1); cx.lineTo(x2,y2); cx.stroke();
+  };
+  pipe(0,m,houses.at(-1).x+7,m,18);
+  houses.forEach(s=>pipe(s.x,g,s.x,m-7,11));
+  /* district meter */
+  cx.fillStyle = "#0a2b55"; cx.strokeStyle = chalk; cx.lineWidth = 1.5;
+  cx.beginPath(); cx.arc(34,m,19,0,7); cx.fill(); cx.stroke();
+  const a = -2.4 + (demand(hour)+LEAK)*3.6;
+  cx.beginPath(); cx.moveTo(34,m); cx.lineTo(34+13*Math.cos(a-1.57),m+13*Math.sin(a-1.57)); cx.stroke();
+  cx.fillStyle = dim; cx.font = "500 13px 'Anek Latin',sans-serif"; cx.textAlign = "left";
+  cx.fillText("district meter",8,m-28);
+  /* buildings */
+  houses.forEach((s,i)=>{
+    const x = s.x-s.w/2, y = g-s.h;
+    cx.strokeStyle = chalk; cx.lineWidth = 1.5; cx.strokeRect(x,y,s.w,s.h);
+    cx.beginPath();
+    if(s.kind==="clinic"){ cx.moveTo(s.x-7,y-12); cx.lineTo(s.x+7,y-12); cx.moveTo(s.x,y-19); cx.lineTo(s.x,y-5); }
+    else { cx.moveTo(x-5,y); cx.lineTo(s.x,y-20); cx.lineTo(x+s.w+5,y); }
+    cx.stroke();
+    const awake = s.kind==="clinic" || hour < s.bedtime;
+    for(let c=0;c<2;c++){
+      const wx = x+s.w*(.16+c*.46), wy = y+12, ww = s.w*.22;
+      if(awake && !(s.kind!=="clinic" && c===1 && hour>s.bedtime-1)){ cx.fillStyle="#ffd97a"; cx.fillRect(wx,wy,ww,15); }
+      cx.strokeRect(wx,wy,ww,15);
+    }
+  });
+}
+function step(dt){
+  const m = mainY(), g = ground(), lx = leakX(), d = demand(hour);
+  acc += dt*d*26; leakAcc += dt*LEAK*26;
+  while(acc>=1){ acc--; const s = houses[Math.random()*houses.length|0]; if(s.kind==="clinic"||hour<s.bedtime||Math.random()<.12) drops.push({x:53,y:m,to:s.x}); }
+  while(leakAcc>=1){ leakAcc--; drops.push({x:53,y:m,to:lx,leak:true}); }
+  const v = Math.max(170,W*.22)*dt;
+  drops = drops.filter(p=>{
+    if(p.x<p.to){ p.x = Math.min(p.to,p.x+v); return true; }
+    if(p.leak){
+      for(let i=0;i<3;i++) spray.push({x:lx,y:m-8,vx:(Math.random()-.5)*90,vy:-30-Math.random()*75,life:1});
+      return false;
+    }
+    p.y -= v*.6; return p.y>g;
+  });
+  spray = spray.filter(p=>{ p.life-=dt*.9; p.vy+=150*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; return p.life>0; });
+}
+function drawWater(){
+  const m = mainY(), lx = leakX();
+  cx.fillStyle = "#8fd6ff";
+  drops.forEach(p=>{ cx.beginPath(); cx.arc(p.x,p.y,3,0,7); cx.fill(); });
+  spray.forEach(p=>{ cx.globalAlpha = Math.max(0,p.life); cx.fillStyle="#ff4d97"; cx.beginPath(); cx.arc(p.x,p.y,2.4,0,7); cx.fill(); });
+  cx.globalAlpha = 1;
+  /* the survey mark appears once the night is quiet enough to see the leak */
+  const show = Math.min(1,Math.max(0,(hour-24)/1.5));
+  if(show>0){
+    cx.globalAlpha = show; cx.strokeStyle = "#ff4d97"; cx.lineWidth = 2.5;
+    cx.beginPath(); cx.arc(lx,m,26+Math.sin(performance.now()/380)*(still?0:3),0,7); cx.stroke();
+    cx.fillStyle = "#ff4d97"; cx.font = "650 15px 'Anek Latin',sans-serif"; cx.textAlign = "center";
+    cx.fillText("suspected leak, send someone to check", Math.min(Math.max(lx,135),W-135), Math.min(H-8,m+52));
+    cx.globalAlpha = 1;
+  }
+}
+function readouts(){
+  const h = hour%24, hh = Math.floor(h), mm = Math.floor((h-hh)*60/5)*5;
+  document.getElementById("clock").textContent = `${((hh+11)%12)+1}:${String(mm).padStart(2,"0")} ${hh<12?"am":"pm"}`;
+  document.getElementById("share").textContent = Math.round(100*LEAK/(LEAK+demand(hour)))+"%";
+}
+function frame(t){
+  const dt = Math.min(.05,(t-last)/1000||0); last = t;
+  if(seen){
+    if(auto){ hour = Math.min(27,hour+dt*.85); slider.value = hour; if(hour>=27) auto = false; }
+    step(dt); drawStill(); drawWater(); readouts();
+  }
+  requestAnimationFrame(frame);
+}
+slider.addEventListener("input",()=>{ auto=false; hour=+slider.value; if(still){ drawStill(); drawWater(); readouts(); } });
+new ResizeObserver(()=>{ layout(); if(still){ settle(); } }).observe(cv);
+function settle(){ for(let i=0;i<120;i++) step(.033); drawStill(); drawWater(); readouts(); }
+new IntersectionObserver(e=>{ seen = e[0].isIntersecting; }).observe(cv);
+layout();
+if(still){ hour = 27; slider.value = 27; settle(); }
+else requestAnimationFrame(frame);
+/* with motion off nothing redraws, so draw again once the web font has arrived */
+document.fonts.ready.then(()=>{ if(still){ drawStill(); drawWater(); } });
+
+/* ---------------- tonight's queue ---------------- */
+const data = JSON.parse(document.getElementById("data").textContent);
+const ledger = document.getElementById("ledger");
+const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text!=null) e.textContent = text; return e; };
+const NS = "http://www.w3.org/2000/svg";
+function spark(r){
+  const W=220,H=56, lo=Math.min(...r.series,r.base)*.94, hi=Math.max(...r.series,r.base*1.2);
+  const X=i=>i*W/(r.series.length-1), Y=v=>H-4-(v-lo)/(hi-lo)*(H-8);
+  const s = document.createElementNS(NS,"svg");
+  s.setAttribute("viewBox",`0 0 ${W} ${H}`); s.setAttribute("class","spark"+(r.uplift>=8?" up":""));
+  s.setAttribute("role","img"); s.setAttribute("aria-label",`Night flow ${r.uplift>0?"up":"down"} ${Math.abs(r.uplift)}% against normal`);
+  const add=(tag,a)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);s.appendChild(e);return e;};
+  add("line",{class:"base",x1:0,x2:W,y1:Y(r.base),y2:Y(r.base)});
+  add("path",{class:"line",pathLength:1,d:r.series.map((v,i)=>`${i?"L":"M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join("")});
+  add("circle",{class:"dot",cx:W,cy:Y(r.series.at(-1)),r:4});
+  return s;
+}
+let jobs = 0;
+data.rows.forEach(r=>{
+  const d = el("details","row"), s = el("summary");
+  s.appendChild(el("span","rank",r.rank));
+  const area = el("span","area");
+  area.appendChild(el("b",null,r.name));
+  area.appendChild(el("small",null,r.id));
+  if(r.feed==="stale"||r.feed==="offline") area.appendChild(el("small","warn",`Pressure sensor ${r.feed} for ${r.delay} minutes`));
+  s.appendChild(area);
+  s.appendChild(spark(r));
+  const conf = el("span","conf");
+  conf.appendChild(el("strong",null,r.conf.toFixed(2)));
+  conf.appendChild(el("small",null,"confidence"));
+  s.appendChild(conf);
+  const next = el("span","next",r.next);
+  if(r.review) next.appendChild(el("small",null,"Needs a person's review first"));
+  s.appendChild(next);
+  d.appendChild(s);
+
+  const body = el("div","body");
+  const why = el("div"); why.appendChild(el("h3",null,r.headline));
+  const ul = el("ul"); r.evidence.forEach(t=>ul.appendChild(el("li",null,t))); why.appendChild(ul);
+  const bn = el("div"); bn.appendChild(el("h3",null,"Alert drafted for the field team, in Bangla"));
+  const a = el("p","alert",r.alert); a.lang="bn"; bn.appendChild(a);
+  body.append(why,bn); d.appendChild(body);
+  ledger.appendChild(d);
+  if(r.crew && ++jobs===data.capacity) ledger.appendChild(el("div","cut",`Tonight's crew can take ${data.capacity} jobs`));
+});
+if(!still){
+  const lines = [...ledger.querySelectorAll(".spark .line")];
+  lines.forEach(l=>{ l.style.strokeDasharray=1; l.style.strokeDashoffset=1; });
+  new IntersectionObserver((e,o)=>{ if(!e[0].isIntersecting) return; o.disconnect();
+    lines.forEach((l,i)=>{ l.style.transition=`stroke-dashoffset 1.1s ease ${i*.09}s`; l.style.strokeDashoffset=0; });
+  },{rootMargin:"0px 0px -20% 0px"}).observe(ledger);
+}
+
+/* ---------------- dot evidence ---------------- */
+const sets = { bill:{total:475,dots:"billDots",num:"billN",shown:67}, cold:{total:142,dots:"coldDots",num:"coldN",shown:91} };
+/* a fixed shuffle so the filled dots spread across the grid */
+const order = n => { const a = Array.from({length:n},(_,i)=>i); let seed = n;
+  const rnd = () => (seed = (seed*16807)%2147483647)/2147483647;
+  for(let i=n-1;i>0;i--){ const j = Math.floor(rnd()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+for(const [key,s] of Object.entries(sets)){
+  const box = document.getElementById(s.dots);
+  for(let i=0;i<s.total;i++) box.appendChild(el("i"));
+  s.order = order(s.total); s.cells = box.children;
+  s.order.forEach((c,i)=>s.cells[c].classList.toggle("on", i<s.shown));
+}
+document.querySelectorAll(".switch button").forEach(b=>b.addEventListener("click",()=>{
+  const s = sets[b.dataset.set], to = +b.dataset.n, from = s.shown, num = document.getElementById(s.num);
+  b.parentElement.querySelectorAll("button").forEach(o=>o.setAttribute("aria-pressed", o===b));
+  s.shown = to;
+  s.order.forEach((c,i)=>{ const cell = s.cells[c];
+    cell.style.transitionDelay = still ? "0s" : `${Math.max(0, to>from ? i-from : from-i)*(.7/Math.max(1,Math.abs(to-from)))}s`;
+    cell.classList.toggle("on", i<to); });
+  if(still){ num.textContent = to; return; }
+  const t0 = performance.now();
+  (function tick(t){ const k = Math.min(1,(t-t0)/800); num.textContent = Math.round(from+(to-from)*k); if(k<1 && s.shown===to) requestAnimationFrame(tick); })(t0);
+}));
+</script>
+</body>
+</html>
