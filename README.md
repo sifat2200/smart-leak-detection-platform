@@ -1,6 +1,6 @@
 # Water leak prioritization for a utility control room
 
-**Website:** https://sifat2200.github.io/smart-leak-detection-platform/
+**[Live website](https://sifat2200.github.io/smart-leak-detection-platform/)** | **[Demo video](docs/media/demo.mp4)** | **[Final test results](docs/FINAL_TEST_RESULTS.md)**
 
 A decision-support platform that ranks district metered areas (DMAs) for leak investigation, together with a
 study of how far its leak detection can be trusted.
@@ -11,7 +11,25 @@ into an explainable queue. People make every dispatch decision.
 **All data is synthetic.** Every result below comes from the project's own simulator and says nothing about
 performance in a real utility.
 
-![Priority queue with two pressure feeds degraded](docs/screenshots/01_ui_queue_scenario_C.png)
+[![Walkthrough of the project website](docs/media/demo.gif)](https://sifat2200.github.io/smart-leak-detection-platform/)
+
+## Screenshots
+
+These are from the project website, which shows real output of the platform on synthetic data.
+
+![Website home page](docs/media/home.png)
+
+**Tonight's queue**: each area with its night flow, confidence and reasons.
+
+![Ranked queue with the detail of one area](docs/media/queue.png)
+
+**Findings**: the billing day fix, the final model test and the open limit.
+
+![Billing days were hiding running leaks](docs/media/billing-fix.png)
+![Logistic regression against the hand written rules](docs/media/model-test.png)
+![Leaks that are still missed](docs/media/limits.png)
+
+<p align="center"><img src="docs/media/mobile.png" alt="Website on a phone" width="300"></p>
 
 ## What the evaluation found
 
@@ -97,6 +115,10 @@ streamlit run ui/main.py              # terminal 2, from the repo root
 The first local start trains the decision tree, which takes some seconds. If an older
 `models/temporal_tree.joblib` exists, delete it so the tree is retrained.
 
+The operator app, replaying a case with two degraded pressure feeds (captured before the billing day fix):
+
+![Operator app priority queue](docs/screenshots/01_ui_queue_scenario_C.png)
+
 Scenarios and checks from the command line:
 
 ```bash
@@ -143,7 +165,7 @@ app/          ingest, four roles, fusion, scenarios, cases, API
 ui/           Streamlit operator app
 scripts/      validation and experiments
 tests/        test suite
-docs/         design notes, validation results, API contract
+docs/         design notes, validation results, API contract, website and its media
 Data_Pack/    synthetic starter data and scenarios
 data/         generated history
 docker/, monitoring/, loadtest/, mock/

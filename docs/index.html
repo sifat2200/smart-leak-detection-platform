@@ -4,232 +4,438 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Where does the water go at 3 a.m.? | NRW Command</title>
-<meta name="description" content="A leak prioritization platform for a city water utility, and an honest test of what it can and cannot detect. Synthetic data.">
+<meta name="description" content="NRW Command ranks city water areas for leak checks, shows the reason for each one, and reports what it cannot detect. All data is synthetic.">
 <meta name="author" content="Md. Shefatullah Bin Sadik">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230f3b73'/><path d='M16 5C16 5 8 15 8 20a8 8 0 0 0 16 0C24 15 16 5 16 5z' fill='%238fd6ff'/></svg>">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Where does the water go at 3 a.m.?">
+<meta property="og:description" content="Leak prioritization for a city water utility, with an honest test of what it can detect.">
+<meta property="og:url" content="https://sifat2200.github.io/smart-leak-detection-platform/">
+<meta property="og:image" content="https://sifat2200.github.io/smart-leak-detection-platform/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23181818'/><path d='M16 5C16 5 8 15 8 20a8 8 0 0 0 16 0C24 15 16 5 16 5z' fill='%237dd3fc'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@300..700&family=Anek+Latin:wdth,wght@75..125,300..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Sans+Bengali:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --blueprint:#0f3b73; --deep:#0a2b55; --chalk:#eaf3fc; --chalk-dim:#a9c4e4; --water:#8fd6ff;
-  --paper:#f3f6f7; --ink:#102a43; --ink-soft:#4a6178; --rule:#c6d3df;
-  --mark:#ff4d97; --mark-ink:#b8155c; --stale:#8a5a00;
-  --font:'Anek Latin','Anek Bangla',system-ui,sans-serif;
+  --bg:#000000; --s1:#181818; --s2:#1F1F1F; --s3:#272727; --line:#313131;
+  --text:#FFFFFF; --muted:#9B9B9B; --water:#7DD3FC; --leak:#FB7185; --amber:#FCD34D;
+  --font:'Geist','Noto Sans Bengali',system-ui,sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{font-family:var(--font);font-size:1.0625rem;line-height:1.6;color:var(--ink);background:var(--paper);font-weight:380}
-a{color:inherit;text-underline-offset:3px}
-:focus-visible{outline:3px solid var(--mark);outline-offset:3px}
-h1,h2,h3{line-height:1.05;text-wrap:balance}
-h1{font-size:clamp(2.5rem,min(5.6vw,9svh),5rem);font-weight:700;font-stretch:118%;letter-spacing:-.015em}
-h2{font-size:clamp(2rem,3.6vw,3rem);font-weight:680;font-stretch:112%}
-p{max-width:64ch;text-wrap:pretty}
-.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{font-family:var(--font);color:var(--text);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--water);outline-offset:3px;border-radius:4px}
+h1,h2,h3{text-wrap:balance}
+p,li,dd{text-wrap:pretty}
+svg{display:block}
+.ic{width:20px;height:20px;fill:currentColor;flex:none}
+.wrap{width:min(1120px,100% - 32px);margin-inline:auto}
+.skip{position:absolute;left:16px;top:-64px;background:var(--text);color:#000;padding:8px 12px;border-radius:8px;z-index:60}
+.skip:focus{top:16px}
 
-/* ---------- blueprint sheet ---------- */
-.sheet{background:
-    linear-gradient(rgba(234,243,252,.07) 1px,transparent 1px) 0 0/32px 32px,
-    linear-gradient(90deg,rgba(234,243,252,.07) 1px,transparent 1px) 0 0/32px 32px,
-    var(--blueprint);
-  color:var(--chalk);height:100svh;min-height:660px;display:flex;flex-direction:column;position:relative}
-.sheet::before{content:"";position:absolute;inset:12px;border:1px solid rgba(234,243,252,.45);pointer-events:none}
-.hero-text{padding-top:clamp(36px,6svh,72px);position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:48px;align-items:end}
-.hero-text h1,.hero-text .bn{grid-column:1}
-.hero-text .lead{grid-column:2;grid-row:1/span 2;align-self:end}
-.bn{font-family:'Anek Bangla',var(--font);font-size:clamp(1.25rem,2.4vw,1.75rem);color:var(--water);font-weight:500;margin-top:14px}
-.hero-text p.lead{color:var(--chalk-dim);max-width:56ch}
-.stage{flex:1;min-height:250px;position:relative}
-#city{position:absolute;inset:0;display:block;width:100%;height:100%}
-.controls{display:grid;grid-template-columns:auto 1fr auto;gap:8px 28px;align-items:center;padding-block:12px 28px;position:relative;z-index:1}
-.clock{font-size:2.6rem;font-weight:300;font-stretch:80%;font-variant-numeric:tabular-nums;min-width:6.4ch;line-height:1}
-.controls input[type=range]{width:100%;accent-color:var(--mark);height:32px;cursor:pointer}
-.meter{font-variant-numeric:tabular-nums;text-align:right;line-height:1.25}
-.meter b{font-weight:650;color:var(--mark)}
-.meter span{display:block;color:var(--chalk-dim);font-size:.875rem}
-.note{font-size:.8125rem;color:var(--chalk-dim);grid-column:1/-1}
+/* named text styles */
+.heading-1{font-size:3.75rem;line-height:1;font-weight:600;letter-spacing:-.035em}
+.heading-2{font-size:3rem;line-height:1;font-weight:600;letter-spacing:-.03em}
+.heading-3{font-size:2.25rem;line-height:2.5rem;font-weight:600;letter-spacing:-.025em}
+.heading-5{font-size:1.5rem;line-height:2rem;font-weight:600;letter-spacing:-.015em}
+.title-1{font-size:1.25rem;line-height:1.75rem;font-weight:500}
+.title-2{font-size:1.125rem;line-height:1.75rem;font-weight:500}
+.title-3{font-size:1rem;line-height:1.5rem;font-weight:500}
+.title-4{font-size:.875rem;line-height:1.25rem;font-weight:500}
+.body-3{font-size:1rem;line-height:1.5rem;font-weight:400}
+.body-6{font-size:.875rem;line-height:1.25rem;font-weight:400}
+.button-md{font-size:1rem;line-height:1.5rem;font-weight:600}
+.button-sm{font-size:.875rem;line-height:1.25rem;font-weight:600}
+.caption-5{font-size:.75rem;line-height:1rem;font-weight:400}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
 
-/* ---------- paper sections ---------- */
-section{padding-block:clamp(72px,10vw,128px)}
-section+section{border-top:1px solid var(--rule)}
-.intro{margin-bottom:40px}
-.intro p{margin-top:16px;color:var(--ink-soft)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;text-decoration:none;white-space:nowrap;
+  transition:transform .5s var(--ease),opacity .3s var(--ease)}
+.btn-main{background:var(--text);color:#000}
+.btn:hover{transform:translateY(-2px);opacity:.92}
+.btn:active{transform:translateY(1px)}
 
-/* queue ledger */
-.ledger{border-top:2px solid var(--ink)}
-.row{border-bottom:1px solid var(--rule)}
-.row summary{display:grid;grid-template-columns:44px minmax(0,1.3fr) 220px 110px minmax(0,1fr);gap:20px;align-items:center;
-  padding:18px 0;cursor:pointer;list-style:none}
-.row summary::-webkit-details-marker{display:none}
-.row summary:hover{background:#e8eef3}
-.rank{font-size:2rem;font-weight:300;font-stretch:80%;text-align:center}
-.area b{display:block;font-weight:620;font-size:1.125rem;line-height:1.3}
-.area small,.conf small,.row small{display:block;color:var(--ink-soft);font-size:.8125rem;line-height:1.4}
-.area small.warn{color:var(--stale);font-weight:520}
-.spark{width:220px;height:56px;overflow:visible}
-.spark .base{stroke:var(--ink-soft);stroke-width:1;stroke-dasharray:3 4;opacity:.7}
-.spark .line{fill:none;stroke:var(--blueprint);stroke-width:1.75;stroke-linejoin:round}
-.spark .dot{fill:var(--blueprint)}
-.spark.up .dot{fill:var(--mark-ink)}
-.conf{font-variant-numeric:tabular-nums}
-.conf strong{font-size:1.5rem;font-weight:420}
-.next{font-size:.9375rem;line-height:1.4}
-.body{display:grid;grid-template-columns:1fr 1fr;gap:28px 48px;padding:4px 0 28px 64px}
-.body h3{font-size:1rem;font-weight:650;margin-bottom:8px}
-.body ul{list-style:none;font-size:.9375rem;line-height:1.5}
-.body li{padding:5px 0;border-bottom:1px solid var(--rule)}
-.alert{font-family:'Anek Bangla',var(--font);font-size:1rem;line-height:1.7;background:#e3ebf2;padding:16px 18px;border-radius:4px}
-.cut{display:flex;align-items:center;gap:16px;color:var(--mark-ink);font-weight:620;padding:10px 0;border-bottom:1px solid var(--rule)}
-.cut::before,.cut::after{content:"";height:0;border-top:2px dashed var(--mark-ink);flex:1}
-.fine{font-size:.875rem;color:var(--ink-soft);margin-top:18px}
+/* ---------- floating navigation ---------- */
+nav{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:4px;
+  padding:4px;border-radius:16px;border:1px solid var(--line);background:rgba(24,24,24,.72);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);white-space:nowrap}
+.brand{display:flex;align-items:center;gap:8px;padding:8px 12px;text-decoration:none}
+.brand .ic{color:var(--water)}
+.links{display:flex;gap:4px;margin-inline:8px}
+.links a{padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--muted);transition:color .3s var(--ease),background-color .3s var(--ease)}
+.links a:hover,.links a[aria-current=true]{color:var(--text);background:var(--s3)}
+.burger{display:none;width:40px;height:40px;border-radius:12px;position:relative}
+.burger i{position:absolute;left:11px;width:18px;height:2px;background:var(--text);border-radius:2px;transition:transform .5s var(--ease)}
+.burger i:first-child{top:15px}.burger i:last-child{top:23px}
+.burger[aria-expanded=true] i:first-child{transform:translateY(4px) rotate(45deg)}
+.burger[aria-expanded=true] i:last-child{transform:translateY(-4px) rotate(-45deg)}
+.menu{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.92);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+  padding:96px 24px 32px;display:flex;flex-direction:column;gap:8px;opacity:0;visibility:hidden;transition:opacity .3s var(--ease),visibility 0s .3s}
+.menu.open{opacity:1;visibility:visible;transition:opacity .3s var(--ease)}
+.menu a{text-decoration:none;padding:12px 0;opacity:0;transform:translateY(24px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.menu.open a{opacity:1;transform:none}
 
-/* dot evidence */
-.evidence{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
-.switch{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px;margin-top:28px}
-.switch button{font:inherit;font-weight:560;font-size:.9375rem;border:0;background:none;color:var(--ink);padding:7px 16px;border-radius:999px;cursor:pointer}
-.switch button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-.count{font-size:clamp(3.5rem,8vw,6rem);font-weight:300;font-stretch:78%;line-height:1;margin-top:28px;font-variant-numeric:tabular-nums}
-.count small{font-size:1.125rem;font-stretch:100%;color:var(--ink-soft);font-weight:420}
-.dots{display:grid;gap:5px}
-.dots i{aspect-ratio:1;border-radius:50%;border:1.5px solid #9db0c3;transition:background-color .25s,border-color .25s,transform .25s}
-.dots i.on{background:var(--blueprint);border-color:var(--blueprint)}
-.dots.miss i.on{background:var(--mark-ink);border-color:var(--mark-ink)}
+/* ---------- hero ---------- */
+.hero{position:relative;padding-top:96px;text-align:center}
+#net{position:absolute;left:0;top:0;width:100%;height:560px;display:block;pointer-events:none}
+.hero .wrap{position:relative}
+.hero h1{max-width:680px;margin-inline:auto;padding-bottom:4px;
+  background:linear-gradient(90deg,#FFFFFF,#9B9B9B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .sub{max-width:680px;margin:24px auto 0;color:var(--muted)}
+.hero .bn{margin-top:12px;color:var(--water);font-family:'Noto Sans Bengali',var(--font)}
+.actions{display:flex;justify-content:center;align-items:center;gap:8px 24px;flex-wrap:wrap;margin-top:32px}
+.quiet{color:var(--muted);text-decoration:underline;text-underline-offset:4px;transition:color .3s var(--ease);padding:8px 0}
+.quiet:hover{color:var(--text)}
+.proof{margin-top:16px;color:var(--muted)}
+
+/* ---------- console: the product itself ---------- */
+.console{margin-top:48px;text-align:left;background:var(--s1);border:1px solid var(--line);border-radius:24px;padding:8px;position:relative}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:8px 16px 16px}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);color:var(--amber)}
+.badge .ic{width:16px;height:16px}
+.panes{display:grid;grid-template-columns:336px minmax(0,1fr);gap:8px}
+.queue{display:flex;flex-direction:column;gap:2px}
+.item{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:2px 12px;align-items:center;text-align:left;padding:8px 12px;border-radius:12px;border:1px solid transparent;
+  transition:background-color .3s var(--ease),border-color .3s var(--ease),transform .5s var(--ease)}
+.item:hover{background:var(--s2)}
+.item:active{transform:scale(.98)}
+.item[aria-selected=true]{background:var(--s3);border-color:var(--line)}
+.item .rank{grid-row:span 2;color:var(--muted);text-align:center}
+.item .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .conf{text-align:right}
+.item .id{color:var(--muted)}
+.item .flag{text-align:right;color:var(--muted)}
+.item .flag.up{color:var(--leak)}
+.cut{display:flex;align-items:center;gap:8px;padding:4px 12px;color:var(--leak)}
+.cut::before,.cut::after{content:"";flex:1;border-top:1px dashed var(--leak);opacity:.5}
+.detail{background:var(--s2);border-radius:16px;padding:24px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.detail .head{display:flex;justify-content:space-between;gap:8px 16px;align-items:flex-start;flex-wrap:wrap}
+.detail .next{color:var(--water);margin-top:4px}
+.warnline{display:flex;gap:8px;align-items:center;color:var(--amber)}
+.warnline .ic{width:16px;height:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stats div{background:var(--s1);border:1px solid var(--line);border-radius:8px;padding:12px}
+.stats dt{color:var(--muted)}
+.stats dd{margin-top:2px}
+.stats .up{color:var(--leak)}
+.chart{position:relative;height:184px}
+.chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .base{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4}
+.chart .line{fill:none;stroke:var(--water);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .area{fill:var(--water);opacity:.08}
+.chart.up .line{stroke:var(--leak)}.chart.up .area{fill:var(--leak)}
+.chart text{fill:var(--muted);font:400 .75rem var(--font);font-variant-numeric:tabular-nums}
+.chart .wipe{transform-origin:0 0;transform:scaleX(1);transition:transform .9s var(--ease)}
+.chart .wipe.start{transform:scaleX(0);transition:none}
+.chart .cursor{stroke:var(--muted);stroke-width:1}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px;white-space:nowrap;opacity:0;transition:opacity .3s var(--ease)}
+.tabs{display:flex;gap:4px;border-radius:12px;background:var(--s1);padding:4px;align-self:flex-start}
+.tabs button{padding:4px 12px;border-radius:8px;color:var(--muted);transition:background-color .3s var(--ease),color .3s var(--ease)}
+.tabs button[aria-selected=true]{background:var(--s3);color:var(--text)}
+.panel{min-height:320px;color:var(--muted)}
+.panel ul{list-style:none}
+.panel li{padding:8px 0;border-top:1px solid var(--line)}
+.panel li:first-child{border-top:0;padding-top:0}
+.panel .bn{font-family:'Noto Sans Bengali',var(--font)}
+.footnote{color:var(--muted);text-align:center;margin:16px auto 0;max-width:680px}
+
+/* ---------- sections ---------- */
+section{padding-block:96px 0;scroll-margin-top:16px}
+.section-head{max-width:680px;margin-bottom:48px}
+.section-head p{margin-top:16px;color:var(--muted)}
+.js .reveal{opacity:0;transform:translateY(32px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.js .reveal.in{opacity:1;transform:none}
+
+.tagline{padding-block:96px 0}
+.tagline p{max-width:680px;margin-inline:auto;text-align:center}
+.tagline .w{transition:opacity .5s var(--ease)}
+.js .tagline .w{opacity:.3}
+.js .tagline .w.lit{opacity:1}
+
+.card{background:var(--s1);border:1px solid var(--line);border-radius:24px;padding:48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center}
+.card+.card{margin-top:16px}
+.card h3{margin-bottom:12px}
+.card .story{color:var(--muted)}
+.switch{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line);margin-top:24px;flex-wrap:wrap}
+.switch button{padding:8px 12px;border-radius:8px;color:var(--muted);transition:background-color .3s var(--ease),color .3s var(--ease)}
+.switch button[aria-pressed=true]{background:var(--text);color:#000}
+.count{margin-top:24px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.fine{margin-top:12px;color:var(--muted)}
+.dots{display:grid;gap:4px}
+.dots i{aspect-ratio:1;border-radius:50%;background:var(--s3);position:relative}
+.dots i::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--water);opacity:0;transform:scale(.4);
+  transition:opacity .4s var(--ease),transform .5s var(--ease)}
+.dots i.on::after{opacity:1;transform:none}
+.dots.miss i::after{background:var(--leak)}
 #billDots{grid-template-columns:repeat(25,1fr)}
-#coldDots{grid-template-columns:repeat(18,1fr);gap:7px}
+#coldDots{grid-template-columns:repeat(18,1fr);gap:8px}
 
-/* comparison table */
-table{border-collapse:collapse;width:100%;max-width:760px;font-variant-numeric:tabular-nums}
-th,td{text-align:right;padding:14px 0 14px 20px;border-bottom:1px solid var(--rule)}
+.compare{display:flex;flex-direction:column;gap:32px}
+.metric h4{margin-bottom:12px}
+.line-row{display:grid;grid-template-columns:128px minmax(0,1fr) 48px;gap:12px;align-items:center;margin-top:8px}
+.track{height:12px;border-radius:4px;background:var(--s3);overflow:hidden}
+.track i{display:block;height:100%;background:var(--muted);transform-origin:left;transition:transform 1s var(--ease)}
+.track i.lr{background:var(--water)}
+.js .card:not(.in) .track i{transform:scaleX(0)!important}
+.line-row .num{text-align:right}
+table{width:100%;border-collapse:collapse;margin-top:24px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 0 8px 12px;border-top:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left;padding-left:0}
-thead th{border-bottom:2px solid var(--ink);font-weight:620;font-size:.9375rem}
-td{font-size:1.375rem;font-weight:360}
-td:first-child,tbody th{font-size:1.0625rem}
-td.win{font-weight:700}
+thead th{border-top:0;color:var(--muted)}
 
-/* title block: the drawing sheet's own way of saying who and what */
-footer{background:var(--deep);color:var(--chalk);padding-block:64px}
-.block{display:grid;grid-template-columns:2fr 1fr 1fr;border:1.5px solid var(--chalk-dim)}
-.block div{padding:18px 20px;border-right:1px solid rgba(169,196,228,.5);border-bottom:1px solid rgba(169,196,228,.5)}
-.block dt{font-size:.8125rem;color:var(--chalk-dim)}
-.block dd{font-weight:520;margin-top:2px;overflow-wrap:anywhere}
-.block .wide{grid-column:span 3}
-.block .name dd{font-size:1.75rem;font-weight:680;font-stretch:112%;line-height:1.15}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;list-style:none;counter-reset:s}
+.steps li{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:24px}
+.steps .ic{width:32px;height:32px;color:var(--water);margin-bottom:32px}
+.steps h3{margin-bottom:8px}
+.steps p{color:var(--muted)}
 
-@media (max-width:860px){
-  .row summary{grid-template-columns:28px minmax(0,1fr) auto;gap:8px 14px}
-  .conf{grid-column:3;grid-row:1;text-align:right}
-  .spark{grid-column:2/-1;width:100%;max-width:320px}
-  .next{grid-column:2/-1}
-  .hero-text{display:block}
-  .hero-text p.lead{margin-top:12px;font-size:1rem}
-  .note{font-size:.75rem}
-  .sheet{height:auto;min-height:100svh}
-  .body{grid-template-columns:1fr;padding-left:0}
-  .evidence{grid-template-columns:1fr;gap:32px}
-  .controls{grid-template-columns:auto 1fr}
-  .meter{grid-column:1/-1;text-align:left}
-  .block{grid-template-columns:1fr}
-  .block .wide{grid-column:span 1}
-  td{font-size:1.125rem}
+.faq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:48px;align-items:start}
+.faq details{border:1px solid var(--line);border-radius:12px;background:var(--s1)}
+.faq details+details{margin-top:8px}
+.faq summary{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:16px;cursor:pointer;list-style:none;border-radius:12px;transition:background-color .3s var(--ease)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:hover{background:var(--s2)}
+.faq summary .ic{color:var(--muted);transition:transform .5s var(--ease)}
+.faq details[open] summary .ic{transform:rotate(45deg)}
+.faq details p{padding:0 16px 16px;color:var(--muted)}
+.faq code{font-family:inherit;color:var(--text)}
+
+.final{text-align:center}
+.final .card{display:block;padding:80px 32px}
+.final p{color:var(--muted);max-width:680px;margin:16px auto 32px}
+
+footer{margin-top:96px;border-top:1px solid var(--line);padding-block:48px}
+footer .wrap{display:flex;justify-content:space-between;gap:24px 48px;flex-wrap:wrap}
+footer p{color:var(--muted);margin-top:8px;max-width:520px}
+footer ul{list-style:none;display:flex;gap:8px 24px;flex-wrap:wrap;align-items:flex-start}
+footer a{color:var(--muted);text-decoration:none;transition:color .3s var(--ease);display:inline-block;padding:4px 0}
+footer a:hover{color:var(--text)}
+
+@media (max-width:920px){
+  .links,.nav-cta{display:none}
+  .burger{display:block}
+  nav{width:calc(100% - 32px);justify-content:space-between}
+  .panes{grid-template-columns:minmax(0,1fr)}
+  .queue{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;padding-bottom:4px}
+  .item{flex:0 0 264px;scroll-snap-align:start;border-color:var(--line)}
+  .item .name{white-space:normal}
+  .cut{display:none}
+  .detail{padding:16px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .card{grid-template-columns:minmax(0,1fr);padding:24px;gap:32px}
+  .steps,.faq{grid-template-columns:minmax(0,1fr)}
+  .faq{gap:0}
+  section,.tagline{padding-block:64px 0}
+}
+@media (min-width:921px){ .menu{display:none} }
+@media (max-width:640px){
+  .heading-1{font-size:2.25rem;line-height:2.5rem}
+  .heading-2{font-size:1.875rem;line-height:2.25rem}
+  .heading-3{font-size:1.5rem;line-height:2rem}
+  .hero br,.tagline br{display:none}
+  #net{display:none}
+  .panel{min-height:0}
+  #billDots{gap:2px}
+  #coldDots{gap:4px}
+  .line-row{grid-template-columns:96px minmax(0,1fr) 44px}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  *{transition:none!important;animation:none!important}
+  *,*::after{transition-duration:.01ms!important;transition-delay:0s!important}
+  .js .reveal{transform:none}
+  .menu a{transform:none}
+  .btn:hover{transform:none}
 }
 </style>
+<script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
+<a class="skip button-sm" href="#main">Skip to content</a>
 
-<header class="sheet">
-  <div class="wrap hero-text">
-    <h1>Where does the water go at 3 a.m.?</h1>
-    <p class="bn" lang="bn">রাত তিনটায় শহর ঘুমায়। তাহলে পানি যাচ্ছে কোথায়?</p>
-    <p class="lead">At night almost nobody opens a tap, so water that keeps flowing is worth a look. NRW Command reads that signal and helps a control room decide where its one night crew should go.</p>
+<nav aria-label="Main">
+  <a class="brand title-4" href="#top"><svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75ZM128,216a72.08,72.08,0,0,1-72-72c0-57.23,55.47-105,72-118,16.53,13,72,60.75,72,118A72.08,72.08,0,0,1,128,216Zm55.89-62.66a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z"/></svg> NRW Command</a>
+  <div class="links title-4">
+    <a href="#queue">Queue</a><a href="#findings">Findings</a><a href="#how">How it works</a><a href="#faq">FAQ</a>
   </div>
-  <div class="stage"><canvas id="city" role="img" aria-label="Drawing of a street water network. As evening turns to night the windows go dark and water stops flowing to the houses, but one buried pipe keeps leaking."></canvas></div>
-  <div class="wrap controls">
-    <output class="clock" id="clock" for="time">6:00 pm</output>
-    <input type="range" id="time" min="18" max="27" step="0.05" value="18" aria-label="Time of night">
-    <div class="meter">Still flowing unexplained: <b id="share">0%</b><span>of all water entering the street</span></div>
-    <p class="note">An illustration of the idea, not measured data. Drag the slider to move through the night.</p>
+  <a class="btn btn-main button-sm nav-cta" href="https://github.com/sifat2200/smart-leak-detection-platform"><svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></svg> GitHub</a>
+  <button class="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i></button>
+</nav>
+<div class="menu heading-5" id="menu">
+  <a href="#queue">Queue</a><a href="#findings">Findings</a><a href="#how">How it works</a><a href="#faq">FAQ</a>
+  <a href="https://github.com/sifat2200/smart-leak-detection-platform">Code on GitHub</a>
+</div>
+
+<main id="main">
+<header class="hero" id="top">
+  <canvas id="net" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h1 class="heading-1">Where does the water<br> go at 3 a.m.?</h1>
+    <p class="sub title-2">NRW Command ranks city water areas for leak checks, shows the reason for each one, and says what it cannot see.</p>
+    <p class="bn title-3" lang="bn">রাত তিনটায় শহর ঘুমায়। তাহলে পানি যাচ্ছে কোথায়?</p>
+    <div class="actions">
+      <a class="btn btn-main button-md" href="https://github.com/sifat2200/smart-leak-detection-platform"><svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></svg> Read the code on GitHub</a>
+      <a class="quiet button-md" href="#queue">Explore the live queue</a>
+    </div>
+    <p class="proof body-6">116 automated tests and a final test on 30 unseen datasets. All data is synthetic.</p>
+
+    <div class="console" id="queue" style="scroll-margin-top:80px">
+      <div class="bar">
+        <h2 class="title-2">Tonight's queue</h2>
+        <span class="badge caption-5"><svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z"/></svg> Replay with two pressure sensors failing</span>
+      </div>
+      <div class="panes">
+        <div class="queue" id="list" role="tablist" aria-label="Areas ranked for leak checks" aria-orientation="vertical"></div>
+        <div class="detail" id="detail" role="tabpanel">
+          <div class="head">
+            <div><h3 class="heading-5" id="dName"></h3><p class="next body-6" id="dNext"></p></div>
+            <p class="caption-5 muted" id="dId"></p>
+          </div>
+          <p class="warnline body-6" id="dWarn"><svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z"/></svg> <span></span></p>
+          <dl class="stats num">
+            <div><dt class="caption-5">Night flow now</dt><dd class="title-1" id="sNow"></dd></div>
+            <div><dt class="caption-5">Usual level</dt><dd class="title-1" id="sBase"></dd></div>
+            <div><dt class="caption-5">Change</dt><dd class="title-1" id="sUp"></dd></div>
+            <div><dt class="caption-5">Confidence</dt><dd class="title-1" id="sConf"></dd></div>
+          </dl>
+          <div class="chart" id="chart"><svg role="img"></svg><div class="tip caption-5 num"></div></div>
+          <div class="tabs button-sm" role="tablist" aria-label="Details">
+            <button type="button" role="tab" aria-selected="true" data-tab="why">Why this rank</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="bn">Bangla field alert</button>
+          </div>
+          <div class="panel body-6" id="panel"></div>
+        </div>
+      </div>
+    </div>
+    <p class="footnote caption-5">Real output of the platform on synthetic data. Most of each night flow history is generated and only the last days come from the starter data. A person assigns every crew.</p>
   </div>
 </header>
 
-<main>
-<section aria-labelledby="q-h">
+<div class="tagline wrap">
+  <p class="heading-2" id="tagline">A leak call should come<br> with its reasons,<br> and an honest account<br> of what it cannot see.</p>
+</div>
+
+<section id="findings" aria-labelledby="f-h">
   <div class="wrap">
-    <div class="intro">
-      <h2 id="q-h">Tonight's queue</h2>
-      <p>Eight areas, ranked by the platform with two pressure sensors failing. Each line is the area's night flow over the last weeks against its own normal level, the dashed line. Open a row to see why it sits where it does.</p>
+    <div class="section-head reveal">
+      <h2 class="heading-2" id="f-h">What testing turned up</h2>
+      <p class="title-2">A hidden flaw, a result that went against my own rules, and a limit that is still open.</p>
     </div>
-    <div class="ledger" id="ledger"></div>
-    <p class="fine">Real output of the platform for its stale-sensor replay, on synthetic data. Most of each night-flow history is generated and only the last days come from the starter data. A person assigns every crew.</p>
-  </div>
-</section>
 
-<section aria-labelledby="b-h">
-  <div class="wrap evidence">
-    <div>
-      <h2 id="b-h">Billing days were hiding running leaks</h2>
-      <p style="margin-top:16px">When a billing batch landed on a leaking area, the test data labelled the day "billing". Missing that leak then counted as a correct answer. Each dot is one such leak day.</p>
-      <div class="switch" role="group" aria-label="Show results">
-        <button type="button" data-set="bill" data-n="67" aria-pressed="true">Before the fix</button>
-        <button type="button" data-set="bill" data-n="434" aria-pressed="false">After the fix</button>
+    <article class="card reveal">
+      <div>
+        <h3 class="heading-3">Billing days were hiding running leaks</h3>
+        <p class="story body-3">When a billing batch landed on a leaking area, the test data labelled the day “billing”. Missing that leak then counted as a correct answer. Each dot is one such leak day.</p>
+        <div class="switch button-sm" role="group" aria-label="Show results">
+          <button type="button" data-set="bill" data-n="67" aria-pressed="true">Before the fix</button>
+          <button type="button" data-set="bill" data-n="434" aria-pressed="false">After the fix</button>
+        </div>
+        <p class="count" aria-live="polite"><span class="heading-1 num" id="billN">67</span><span class="title-3 muted">of 475 caught by the rules</span></p>
+        <p class="fine caption-5">The price was 4 false leak calls on 1,275 billing days without a leak, up from 0. Measured on seeds 100 to 129, which were also used to choose the fix.</p>
       </div>
-      <div class="count" aria-live="polite"><span id="billN">67</span> <small>of 475 caught by the rules</small></div>
-      <p class="fine">The price: 4 false leak calls on 1,275 leak-free billing days, up from 0. Measured on seeds 100 to 129, which were also used to choose the fix.</p>
-    </div>
-    <div class="dots" id="billDots" aria-hidden="true"></div>
+      <div class="dots" id="billDots" aria-hidden="true"></div>
+    </article>
+
+    <article class="card reveal">
+      <div>
+        <h3 class="heading-3">A simple model beat the rules I wrote</h3>
+        <p class="story body-3">The plan was written down first, then run once on 30 datasets nobody had looked at. Logistic regression had the higher leak score on 29 of them.</p>
+        <table class="body-6">
+          <thead><tr><th scope="col">Seeds 200 to 229</th><th scope="col">Rules</th><th scope="col">Logistic regression</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Leak F1, the main score</th><td>0.971</td><td>0.985</td></tr>
+            <tr><th scope="row">Accuracy on five day types</th><td>0.971</td><td>0.942</td></tr>
+          </tbody>
+        </table>
+        <p class="fine caption-5">The app still uses the rules, because an operator can read the reason behind each call.</p>
+      </div>
+      <div class="compare">
+        <div class="metric">
+          <h4 class="title-3">Leak days missed</h4>
+          <div class="line-row body-6"><span class="muted">Rules</span><span class="track"><i style="transform:scaleX(.833)"></i></span><span class="num">5.0%</span></div>
+          <div class="line-row body-6"><span class="muted">Logistic</span><span class="track"><i class="lr" style="transform:scaleX(.25)"></i></span><span class="num">1.5%</span></div>
+        </div>
+        <div class="metric">
+          <h4 class="title-3">Leak calls that were wrong</h4>
+          <div class="line-row body-6"><span class="muted">Rules</span><span class="track"><i style="transform:scaleX(.1)"></i></span><span class="num">0.6%</span></div>
+          <div class="line-row body-6"><span class="muted">Logistic</span><span class="track"><i class="lr" style="transform:scaleX(.267)"></i></span><span class="num">1.6%</span></div>
+        </div>
+        <p class="caption-5 muted">Shorter is better. Both charts share one scale from 0 to 6%.</p>
+      </div>
+    </article>
+
+    <article class="card reveal">
+      <div>
+        <h3 class="heading-3">What it still misses</h3>
+        <p class="story body-3">A leak that is already running when monitoring starts looks like the area’s normal level. Each dot is one leak with less than a week of clean history. Lit dots were never flagged.</p>
+        <div class="switch button-sm" role="group" aria-label="Choose a method">
+          <button type="button" data-set="cold" data-n="91" aria-pressed="true">Rules</button>
+          <button type="button" data-set="cold" data-n="45" aria-pressed="false">Logistic regression</button>
+        </div>
+        <p class="count" aria-live="polite"><span class="heading-1 num" id="coldN">91</span><span class="title-3 muted">of 142 never flagged</span></p>
+        <p class="fine caption-5">An extra night flow check cut the misses of the rules to 54, but raised false calls on days without a leak from 0.13% to 1.87%, so it was not adopted.</p>
+      </div>
+      <div class="dots miss" id="coldDots" aria-hidden="true"></div>
+    </article>
   </div>
 </section>
 
-<section aria-labelledby="m-h">
+<section id="how" aria-labelledby="h-h">
   <div class="wrap">
-    <div class="intro">
-      <h2 id="m-h">A simple model beat the hand-written rules</h2>
-      <p>The plan was written down first, then run once on 30 data sets nobody had looked at. Logistic regression had the higher leak score on 29 of them.</p>
+    <div class="section-head reveal">
+      <h2 class="heading-2" id="h-h">From meter reading to field visit</h2>
     </div>
-    <table>
-      <thead><tr><th scope="col">Average over seeds 200 to 229</th><th scope="col">Rules, in the app</th><th scope="col">Logistic regression</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Leak F1, the main score</th><td>0.971</td><td class="win">0.985</td></tr>
-        <tr><th scope="row">Share of leak days found</th><td>0.950</td><td class="win">0.985</td></tr>
-        <tr><th scope="row">Share of leak calls that are right</th><td class="win">0.994</td><td>0.984</td></tr>
-        <tr><th scope="row">Accuracy across all five day types</th><td class="win">0.971</td><td>0.942</td></tr>
-      </tbody>
-    </table>
-    <p class="fine">The app still uses the rules, because an operator can read the reason behind each call.</p>
+    <ol class="steps">
+      <li class="reveal"><svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M56,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0ZM88,24a8,8,0,0,0-8,8V224a8,8,0,0,0,16,0V32A8,8,0,0,0,88,24Zm40,32a8,8,0,0,0-8,8V192a8,8,0,0,0,16,0V64A8,8,0,0,0,128,56Zm40,32a8,8,0,0,0-8,8v64a8,8,0,0,0,16,0V96A8,8,0,0,0,168,88Zm40-16a8,8,0,0,0-8,8v96a8,8,0,0,0,16,0V80A8,8,0,0,0,208,72Z"/></svg><h3 class="title-1">Read the signals</h3><p class="body-3">Daily flow, pressure events, work orders and citizen reports in Bangla, English or Banglish.</p></li>
+      <li class="reveal"><svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H128a8,8,0,0,1,0-16h88A8,8,0,0,1,224,128ZM128,72h88a8,8,0,0,0,0-16H128a8,8,0,0,0,0,16Zm88,112H128a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16ZM82.34,42.34,56,68.69,45.66,58.34A8,8,0,0,0,34.34,69.66l16,16a8,8,0,0,0,11.32,0l32-32A8,8,0,0,0,82.34,42.34Zm0,64L56,132.69,45.66,122.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Zm0,64L56,196.69,45.66,186.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z"/></svg><h3 class="title-1">Rank with reasons</h3><p class="body-3">Each area gets a place in the queue, a confidence level and the evidence behind both.</p></li>
+      <li class="reveal"><svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M144,157.68a68,68,0,1,0-71.9,0c-20.65,6.76-39.23,19.39-54.17,37.17a8,8,0,0,0,12.25,10.3C50.25,181.19,77.91,168,108,168s57.75,13.19,77.87,37.15a8,8,0,0,0,12.25-10.3C183.18,177.07,164.6,164.44,144,157.68ZM56,100a52,52,0,1,1,52,52A52.06,52.06,0,0,1,56,100Zm197.66,33.66-32,32a8,8,0,0,1-11.32,0l-16-16a8,8,0,0,1,11.32-11.32L216,148.69l26.34-26.35a8,8,0,0,1,11.32,11.32Z"/></svg><h3 class="title-1">A person decides</h3><p class="body-3">The platform suggests the next safe step. It never sends a crew on its own.</p></li>
+    </ol>
   </div>
 </section>
 
-<section aria-labelledby="c-h">
-  <div class="wrap evidence">
-    <div>
-      <h2 id="c-h">What it still misses</h2>
-      <p style="margin-top:16px">If a leak is already running when monitoring starts, it looks like the area's normal level. Each dot is one leak with less than a week of clean history. Filled dots were never flagged.</p>
-      <div class="switch" role="group" aria-label="Choose a method">
-        <button type="button" data-set="cold" data-n="91" aria-pressed="true">Rules</button>
-        <button type="button" data-set="cold" data-n="45" aria-pressed="false">Logistic regression</button>
-      </div>
-      <div class="count" aria-live="polite"><span id="coldN">91</span> <small>of 142 never flagged</small></div>
-      <p class="fine">An extra night-flow check cut the rules' misses to 54, but raised false calls on leak-free days from 0.13% to 1.87%, so it was not adopted. Everything here is measured on synthetic data.</p>
+<section id="faq" aria-labelledby="q-h">
+  <div class="wrap faq">
+    <div class="section-head reveal"><h2 class="heading-2" id="q-h">Fair questions</h2></div>
+    <div class="reveal">
+      <details><summary class="title-3">Is this real utility data?<svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></svg></summary><p class="body-3">No. Everything comes from the project’s own simulator, so the results say nothing about performance in a real utility.</p></details>
+      <details><summary class="title-3">Why does the app still use rules?<svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></svg></summary><p class="body-3">An operator can read the reason behind each call. The logistic regression result is reported next to it, including where it did better.</p></details>
+      <details><summary class="title-3">Can it send a crew by itself?<svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></svg></summary><p class="body-3">No. It ranks and explains. Every dispatch is a decision made by a person.</p></details>
+      <details><summary class="title-3">What happens when a sensor stops reporting?<svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></svg></summary><p class="body-3">The area stays in the queue with lower confidence and a warning, and a person is asked to review it first. The queue above shows this case.</p></details>
+      <details><summary class="title-3">What does it detect badly?<svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></svg></summary><p class="body-3">Leaks that were already running when monitoring began. With under seven clean days of history, the rules flagged only 29% of those leak days.</p></details>
+      <details><summary class="title-3">Can I reproduce the results?<svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></svg></summary><p class="body-3">Yes. The repository has a script for each result, and the README lists which random seeds each one uses.</p></details>
     </div>
-    <div class="dots miss" id="coldDots" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <div class="card reveal">
+      <h2 class="heading-2">See the code and every result</h2>
+      <p class="title-2">The platform, the tests, the test plan and the scripts are all public.</p>
+      <a class="btn btn-main button-md" href="https://github.com/sifat2200/smart-leak-detection-platform"><svg class="ic" viewBox="0 0 256 256" aria-hidden="true"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></svg> Read the code on GitHub</a>
+    </div>
   </div>
 </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <dl class="block">
-      <div class="name"><dt>Maintained by</dt><dd>Md. Shefatullah Bin Sadik</dd></div>
-      <div><dt>Data</dt><dd>Synthetic throughout</dd></div>
-      <div><dt>Automated tests</dt><dd>116 passing</dd></div>
-      <div class="wide"><dt>Built with</dt><dd>Python, FastAPI, SQLite, scikit-learn, Streamlit, Docker</dd></div>
-      <div class="wide"><dt>Code and full results</dt><dd><a href="https://github.com/sifat2200/smart-leak-detection-platform">github.com/sifat2200/smart-leak-detection-platform</a></dd></div>
-      <div class="wide"><dt>Origin</dt><dd>Began as a two-person entry for NeuraHack 2026. The evaluation was added afterwards.</dd></div>
-    </dl>
+    <div>
+      <p class="title-3" style="margin:0;color:var(--text)">Maintained by Md. Shefatullah Bin Sadik</p>
+      <p class="body-6">Began as a NeuraHack 2026 entry by a team of two. The evaluation was added afterwards.</p>
+      <p class="caption-5">All data is synthetic. This page sets no cookies and runs no analytics.</p>
+    </div>
+    <ul class="body-6">
+      <li><a href="https://github.com/sifat2200/smart-leak-detection-platform">Code</a></li>
+      <li><a href="https://github.com/sifat2200/smart-leak-detection-platform/blob/master/docs/FINAL_TEST_RESULTS.md">Test results</a></li>
+      <li><a href="#top">Back to top</a></li>
+    </ul>
   </div>
 </footer>
 
@@ -237,205 +443,196 @@ footer{background:var(--deep);color:var(--chalk);padding-block:64px}
 <script>
 "use strict";
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/* ---------------- the street at night ---------------- */
-const cv = document.getElementById("city"), cx = cv.getContext("2d");
-const slider = document.getElementById("time");
-let W = 0, H = 0, houses = [], drops = [], spray = [], hour = 18, auto = !still, acc = 0, leakAcc = 0, last = 0, seen = true;
-const CURVE = [[18,.85],[20,1],[22,.62],[23,.42],[24,.24],[25,.11],[26,.06],[27,.05]];
-const LEAK = .17;
-
-function demand(h){
-  for(let i=1;i<CURVE.length;i++){
-    const [a,va]=CURVE[i-1],[b,vb]=CURVE[i];
-    if(h<=b) return va+(vb-va)*(h-a)/(b-a);
-  }
-  return CURVE.at(-1)[1];
-}
-function layout(){
-  const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio||1,2);
-  W = r.width; H = r.height; cv.width = W*d; cv.height = H*d; cx.setTransform(d,0,0,d,0,0);
-  const n = Math.max(3, Math.min(8, Math.floor(W/150)));
-  const gap = (W-90)/n;
-  houses = Array.from({length:n},(_,i)=>({
-    x: 70+gap*i+gap/2, w: Math.min(84,gap*.62), h: 46+((i*37)%48),
-    bedtime: 21.2+((i*1.7)%3.6), kind: i===1?"clinic":"home"
-  }));
-  drops = []; spray = [];
-}
-const ground = () => H*.56;
-const mainY  = () => H*.80;
-const leakX  = () => { const k = Math.floor(houses.length*.6); return (houses[k].x+houses[k-1].x)/2; };
-
-function drawStill(){
-  const g = ground(), m = mainY(), chalk = "#eaf3fc", dim = "rgba(169,196,228,.55)";
-  cx.clearRect(0,0,W,H);
-  /* soil hatching */
-  cx.strokeStyle = "rgba(169,196,228,.16)"; cx.lineWidth = 1; cx.beginPath();
-  for(let x=-H;x<W;x+=22){ cx.moveTo(x,H); cx.lineTo(x+(H-g),g); }
-  cx.stroke();
-  cx.strokeStyle = chalk; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(0,g); cx.lineTo(W,g); cx.stroke();
-  /* pipes: a double line, as on a utility drawing */
-  const pipe = (x1,y1,x2,y2,wd) => {
-    cx.lineCap = "butt";
-    cx.strokeStyle = chalk; cx.lineWidth = wd; cx.beginPath(); cx.moveTo(x1,y1); cx.lineTo(x2,y2); cx.stroke();
-    cx.strokeStyle = "#0a2b55"; cx.lineWidth = wd-3; cx.beginPath(); cx.moveTo(x1,y1); cx.lineTo(x2,y2); cx.stroke();
-  };
-  pipe(0,m,houses.at(-1).x+7,m,18);
-  houses.forEach(s=>pipe(s.x,g,s.x,m-7,11));
-  /* district meter */
-  cx.fillStyle = "#0a2b55"; cx.strokeStyle = chalk; cx.lineWidth = 1.5;
-  cx.beginPath(); cx.arc(34,m,19,0,7); cx.fill(); cx.stroke();
-  const a = -2.4 + (demand(hour)+LEAK)*3.6;
-  cx.beginPath(); cx.moveTo(34,m); cx.lineTo(34+13*Math.cos(a-1.57),m+13*Math.sin(a-1.57)); cx.stroke();
-  cx.fillStyle = dim; cx.font = "500 13px 'Anek Latin',sans-serif"; cx.textAlign = "left";
-  cx.fillText("district meter",8,m-28);
-  /* buildings */
-  houses.forEach((s,i)=>{
-    const x = s.x-s.w/2, y = g-s.h;
-    cx.strokeStyle = chalk; cx.lineWidth = 1.5; cx.strokeRect(x,y,s.w,s.h);
-    cx.beginPath();
-    if(s.kind==="clinic"){ cx.moveTo(s.x-7,y-12); cx.lineTo(s.x+7,y-12); cx.moveTo(s.x,y-19); cx.lineTo(s.x,y-5); }
-    else { cx.moveTo(x-5,y); cx.lineTo(s.x,y-20); cx.lineTo(x+s.w+5,y); }
-    cx.stroke();
-    const awake = s.kind==="clinic" || hour < s.bedtime;
-    for(let c=0;c<2;c++){
-      const wx = x+s.w*(.16+c*.46), wy = y+12, ww = s.w*.22;
-      if(awake && !(s.kind!=="clinic" && c===1 && hour>s.bedtime-1)){ cx.fillStyle="#ffd97a"; cx.fillRect(wx,wy,ww,15); }
-      cx.strokeRect(wx,wy,ww,15);
-    }
-  });
-}
-function step(dt){
-  const m = mainY(), g = ground(), lx = leakX(), d = demand(hour);
-  acc += dt*d*26; leakAcc += dt*LEAK*26;
-  while(acc>=1){ acc--; const s = houses[Math.random()*houses.length|0]; if(s.kind==="clinic"||hour<s.bedtime||Math.random()<.12) drops.push({x:53,y:m,to:s.x}); }
-  while(leakAcc>=1){ leakAcc--; drops.push({x:53,y:m,to:lx,leak:true}); }
-  const v = Math.max(170,W*.22)*dt;
-  drops = drops.filter(p=>{
-    if(p.x<p.to){ p.x = Math.min(p.to,p.x+v); return true; }
-    if(p.leak){
-      for(let i=0;i<3;i++) spray.push({x:lx,y:m-8,vx:(Math.random()-.5)*90,vy:-30-Math.random()*75,life:1});
-      return false;
-    }
-    p.y -= v*.6; return p.y>g;
-  });
-  spray = spray.filter(p=>{ p.life-=dt*.9; p.vy+=150*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; return p.life>0; });
-}
-function drawWater(){
-  const m = mainY(), lx = leakX();
-  cx.fillStyle = "#8fd6ff";
-  drops.forEach(p=>{ cx.beginPath(); cx.arc(p.x,p.y,3,0,7); cx.fill(); });
-  spray.forEach(p=>{ cx.globalAlpha = Math.max(0,p.life); cx.fillStyle="#ff4d97"; cx.beginPath(); cx.arc(p.x,p.y,2.4,0,7); cx.fill(); });
-  cx.globalAlpha = 1;
-  /* the survey mark appears once the night is quiet enough to see the leak */
-  const show = Math.min(1,Math.max(0,(hour-24)/1.5));
-  if(show>0){
-    cx.globalAlpha = show; cx.strokeStyle = "#ff4d97"; cx.lineWidth = 2.5;
-    cx.beginPath(); cx.arc(lx,m,26+Math.sin(performance.now()/380)*(still?0:3),0,7); cx.stroke();
-    cx.fillStyle = "#ff4d97"; cx.font = "650 15px 'Anek Latin',sans-serif"; cx.textAlign = "center";
-    cx.fillText("suspected leak, send someone to check", Math.min(Math.max(lx,135),W-135), Math.min(H-8,m+52));
-    cx.globalAlpha = 1;
-  }
-}
-function readouts(){
-  const h = hour%24, hh = Math.floor(h), mm = Math.floor((h-hh)*60/5)*5;
-  document.getElementById("clock").textContent = `${((hh+11)%12)+1}:${String(mm).padStart(2,"0")} ${hh<12?"am":"pm"}`;
-  document.getElementById("share").textContent = Math.round(100*LEAK/(LEAK+demand(hour)))+"%";
-}
-function frame(t){
-  const dt = Math.min(.05,(t-last)/1000||0); last = t;
-  if(seen){
-    if(auto){ hour = Math.min(27,hour+dt*.85); slider.value = hour; if(hour>=27) auto = false; }
-    step(dt); drawStill(); drawWater(); readouts();
-  }
-  requestAnimationFrame(frame);
-}
-slider.addEventListener("input",()=>{ auto=false; hour=+slider.value; if(still){ drawStill(); drawWater(); readouts(); } });
-new ResizeObserver(()=>{ layout(); if(still){ settle(); } }).observe(cv);
-function settle(){ for(let i=0;i<120;i++) step(.033); drawStill(); drawWater(); readouts(); }
-new IntersectionObserver(e=>{ seen = e[0].isIntersecting; }).observe(cv);
-layout();
-if(still){ hour = 27; slider.value = 27; settle(); }
-else requestAnimationFrame(frame);
-/* with motion off nothing redraws, so draw again once the web font has arrived */
-document.fonts.ready.then(()=>{ if(still){ drawStill(); drawWater(); } });
-
-/* ---------------- tonight's queue ---------------- */
-const data = JSON.parse(document.getElementById("data").textContent);
-const ledger = document.getElementById("ledger");
+const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text!=null) e.textContent = text; return e; };
-const NS = "http://www.w3.org/2000/svg";
-function spark(r){
-  const W=220,H=56, lo=Math.min(...r.series,r.base)*.94, hi=Math.max(...r.series,r.base*1.2);
-  const X=i=>i*W/(r.series.length-1), Y=v=>H-4-(v-lo)/(hi-lo)*(H-8);
-  const s = document.createElementNS(NS,"svg");
-  s.setAttribute("viewBox",`0 0 ${W} ${H}`); s.setAttribute("class","spark"+(r.uplift>=8?" up":""));
-  s.setAttribute("role","img"); s.setAttribute("aria-label",`Night flow ${r.uplift>0?"up":"down"} ${Math.abs(r.uplift)}% against normal`);
-  const add=(tag,a)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);s.appendChild(e);return e;};
-  add("line",{class:"base",x1:0,x2:W,y1:Y(r.base),y2:Y(r.base)});
-  add("path",{class:"line",pathLength:1,d:r.series.map((v,i)=>`${i?"L":"M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join("")});
-  add("circle",{class:"dot",cx:W,cy:Y(r.series.at(-1)),r:4});
-  return s;
-}
-let jobs = 0;
-data.rows.forEach(r=>{
-  const d = el("details","row"), s = el("summary");
-  s.appendChild(el("span","rank",r.rank));
-  const area = el("span","area");
-  area.appendChild(el("b",null,r.name));
-  area.appendChild(el("small",null,r.id));
-  if(r.feed==="stale"||r.feed==="offline") area.appendChild(el("small","warn",`Pressure sensor ${r.feed} for ${r.delay} minutes`));
-  s.appendChild(area);
-  s.appendChild(spark(r));
-  const conf = el("span","conf");
-  conf.appendChild(el("strong",null,r.conf.toFixed(2)));
-  conf.appendChild(el("small",null,"confidence"));
-  s.appendChild(conf);
-  const next = el("span","next",r.next);
-  if(r.review) next.appendChild(el("small",null,"Needs a person's review first"));
-  s.appendChild(next);
-  d.appendChild(s);
 
-  const body = el("div","body");
-  const why = el("div"); why.appendChild(el("h3",null,r.headline));
-  const ul = el("ul"); r.evidence.forEach(t=>ul.appendChild(el("li",null,t))); why.appendChild(ul);
-  const bn = el("div"); bn.appendChild(el("h3",null,"Alert drafted for the field team, in Bangla"));
-  const a = el("p","alert",r.alert); a.lang="bn"; bn.appendChild(a);
-  body.append(why,bn); d.appendChild(body);
-  ledger.appendChild(d);
-  if(r.crew && ++jobs===data.capacity) ledger.appendChild(el("div","cut",`Tonight's crew can take ${data.capacity} jobs`));
-});
-if(!still){
-  const lines = [...ledger.querySelectorAll(".spark .line")];
-  lines.forEach(l=>{ l.style.strokeDasharray=1; l.style.strokeDashoffset=1; });
-  new IntersectionObserver((e,o)=>{ if(!e[0].isIntersecting) return; o.disconnect();
-    lines.forEach((l,i)=>{ l.style.transition=`stroke-dashoffset 1.1s ease ${i*.09}s`; l.style.strokeDashoffset=0; });
-  },{rootMargin:"0px 0px -20% 0px"}).observe(ledger);
+/* ---------------- menu ---------------- */
+const burger = document.querySelector(".burger"), menu = $("menu");
+menu.querySelectorAll("a").forEach((a,i)=>a.style.transitionDelay = Math.min(400,i*60)+"ms");
+const setMenu = open => { burger.setAttribute("aria-expanded",open); menu.classList.toggle("open",open); document.body.style.overflow = open?"hidden":""; };
+burger.addEventListener("click",()=>setMenu(burger.getAttribute("aria-expanded")!=="true"));
+menu.addEventListener("click",e=>{ if(e.target.closest("a")) setMenu(false); });
+addEventListener("keydown",e=>{ if(e.key==="Escape") setMenu(false); });
+
+/* current section in the navigation */
+const navLinks = [...document.querySelectorAll(".links a")];
+const spy = new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return;
+  navLinks.forEach(a=>a.setAttribute("aria-current", a.hash==="#"+e.target.id)); }),{rootMargin:"-45% 0px -50% 0px"});
+["queue","findings","how","faq"].forEach(id=>spy.observe($(id)));
+
+/* ---------------- quiet pipe network behind the headline ---------------- */
+const cv = $("net"), cx = cv.getContext("2d");
+let W=0, H=0, pipes=[], leak=null, seen=true;
+function layout(){
+  const d = Math.min(devicePixelRatio||1,2);
+  W = cv.clientWidth; H = cv.clientHeight; cv.width=W*d; cv.height=H*d; cx.setTransform(d,0,0,d,0,0);
+  const m = Math.max(48,(W-760)/2);            /* keep clear of the text column */
+  const L = pts => pts, R = pts => pts.map(([x,y])=>[W-x,y]);
+  pipes = [
+    L([[0,128],[m*.45,128],[m*.45,232],[m*.85,232]]),
+    L([[0,344],[m*.25,344],[m*.25,280],[m*.7,280],[m*.7,400],[m*.95,400]]),
+    L([[0,456],[m*.55,456],[m*.55,512],[m,512]]),
+    R([[0,160],[m*.3,160],[m*.3,96],[m*.8,96]]),
+    R([[0,272],[m*.6,272],[m*.6,368],[m*.92,368]]),
+    R([[0,440],[m*.4,440],[m*.4,496],[m*.9,496]])
+  ].map(p=>{ const seg = p.slice(1).map((b,i)=>Math.hypot(b[0]-p[i][0],b[1]-p[i][1])); return {p,seg,len:seg.reduce((a,b)=>a+b,0)}; });
+  leak = pipes[4].p[2];
 }
+function at(o,d){
+  for(let i=0;i<o.seg.length;i++){
+    if(d<=o.seg[i]){ const a=o.p[i], b=o.p[i+1], k=d/o.seg[i]; return [a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k]; }
+    d-=o.seg[i];
+  }
+  return o.p.at(-1);
+}
+function draw(t){
+  cx.clearRect(0,0,W,H);
+  cx.lineWidth=1; cx.strokeStyle="#313131";
+  pipes.forEach(o=>{ cx.beginPath(); o.p.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y)); cx.stroke();
+    const [ex,ey]=o.p.at(-1); cx.beginPath(); cx.arc(ex,ey,4,0,7); cx.stroke(); });
+  pipes.forEach((o,n)=>{ for(let k=0;k<2;k++){
+    const d = (t*.045 + n*137 + k*o.len/2) % o.len;
+    for(let j=0;j<6;j++){ if(d-j*5<0) break; const [x,y]=at(o,d-j*5);
+      cx.globalAlpha=.8*(1-j/6); cx.fillStyle="#7DD3FC"; cx.beginPath(); cx.arc(x,y,2,0,7); cx.fill(); }
+  }});
+  /* one point keeps losing water */
+  const [lx,ly]=leak;
+  for(let k=0;k<3;k++){ const p = still ? (k+1)/4 : (t/2400 + k/3)%1;
+    cx.globalAlpha=(1-p)*.8; cx.strokeStyle="#FB7185"; cx.beginPath(); cx.arc(lx,ly,4+p*28,0,7); cx.stroke(); }
+  cx.globalAlpha=1; cx.fillStyle="#FB7185"; cx.beginPath(); cx.arc(lx,ly,4,0,7); cx.fill();
+}
+function frame(t){ if(seen) draw(t); requestAnimationFrame(frame); }
+new ResizeObserver(()=>{ layout(); draw(performance.now()); }).observe(cv);
+new IntersectionObserver(e=>{ seen=e[0].isIntersecting; }).observe(cv);
+layout(); if(still) draw(0); else requestAnimationFrame(frame);
+
+/* ---------------- the queue ---------------- */
+const data = JSON.parse($("data").textContent);
+const list = $("list"), chart = $("chart"), svg = chart.querySelector("svg"), tip = chart.querySelector(".tip");
+let current = 0, tab = "why", jobs = 0;
+data.rows.forEach((r,i)=>{
+  const b = el("button","item"); b.type="button"; b.role="tab"; b.id="row"+i; b.setAttribute("aria-controls","detail");
+  b.append(el("span","rank title-4 num",r.rank), el("span","name title-4",r.name), el("span","conf title-4 num",r.conf.toFixed(2)),
+    el("span","id caption-5",r.id), el("span","flag caption-5 num"+(r.uplift>=8?" up":""), r.uplift>=8?`Night +${r.uplift}%`:"Night normal"));
+  b.addEventListener("click",()=>select(i));
+  list.appendChild(b);
+  if(r.crew && ++jobs===data.capacity){ const c = el("div","cut caption-5",`Tonight's crew can take ${data.capacity} jobs`); c.setAttribute("role","presentation"); list.appendChild(c); }
+});
+list.addEventListener("keydown",e=>{
+  const step = {ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key]; if(!step) return;
+  e.preventDefault(); select((current+step+data.rows.length)%data.rows.length); $("row"+current).focus();
+});
+function select(i){
+  current = i; const r = data.rows[i], now = r.series.at(-1);
+  list.querySelectorAll(".item").forEach((b,k)=>{ b.setAttribute("aria-selected",k===i); b.tabIndex = k===i?0:-1; });
+  $("detail").setAttribute("aria-labelledby","row"+i);
+  $("dName").textContent = r.name; $("dNext").textContent = r.next; $("dId").textContent = r.id;
+  const bad = r.feed==="stale"||r.feed==="offline";
+  $("dWarn").hidden = !bad;
+  if(bad) $("dWarn").querySelector("span").textContent = `Pressure sensor ${r.feed} for ${r.delay} minutes${r.review?", so a person reviews this first":""}`;
+  $("sNow").textContent = now.toFixed(1)+" kL/h";
+  $("sBase").textContent = r.base.toFixed(1)+" kL/h";
+  $("sUp").textContent = (r.uplift>0?"+":"")+r.uplift+"%"; $("sUp").className = "title-1"+(r.uplift>=8?" up":"");
+  $("sConf").textContent = r.conf.toFixed(2);
+  plot(true); detail();
+}
+const NS = "http://www.w3.org/2000/svg";
+function node(parent,tag,a,text){ const e=document.createElementNS(NS,tag); for(const k in a) e.setAttribute(k,a[k]); if(text!=null) e.textContent=text; parent.appendChild(e); return e; }
+function plot(animate){
+  const r = data.rows[current], w = chart.clientWidth, h = chart.clientHeight, L=32, R=4, T=8, B=24;
+  const lo = Math.floor(Math.min(...r.series,r.base)*.85), hi = Math.ceil(Math.max(...r.series,r.base*1.25));
+  const X = i => L+i*(w-L-R)/(r.series.length-1), Y = v => T+(hi-v)/(hi-lo)*(h-T-B);
+  svg.textContent = ""; svg.setAttribute("viewBox",`0 0 ${w} ${h}`);
+  svg.setAttribute("aria-label",`Night flow over ${r.series.length} days, usual level ${r.base} kilolitres per hour, latest ${r.series.at(-1)}`);
+  [lo,(lo+hi)/2,hi].forEach(v=>{ node(svg,"line",{class:"grid",x1:L,x2:w-R,y1:Y(v),y2:Y(v)}); node(svg,"text",{x:0,y:Y(v)+4},Math.round(v)); });
+  node(svg,"text",{x:L,y:h-4},`${r.series.length-1} days earlier`);
+  node(svg,"text",{x:(L+w)/2,y:h-4,"text-anchor":"middle"},"Dashed line: usual");
+  node(svg,"text",{x:w-R,y:h-4,"text-anchor":"end"},"Latest");
+  const clip = node(node(svg,"defs",{}),"clipPath",{id:"wipe"});
+  const wipe = node(clip,"rect",{class:"wipe",x:0,y:0,width:w+8,height:h});
+  const g = node(svg,"g",{"clip-path":"url(#wipe)"});
+  const d = r.series.map((v,i)=>`${i?"L":"M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join("");
+  chart.classList.toggle("up", r.uplift>=8);
+  node(g,"path",{class:"area",d:`${d}L${X(r.series.length-1)} ${h-B}L${L} ${h-B}Z`});
+  node(g,"path",{class:"line",d});
+  node(svg,"line",{class:"base",x1:L,x2:w-R,y1:Y(r.base),y2:Y(r.base)});
+  const dot = node(g,"circle",{r:4,cx:X(r.series.length-1),cy:Y(r.series.at(-1)),fill:r.uplift>=8?"#FB7185":"#7DD3FC"});
+  const cur = node(svg,"line",{class:"cursor",y1:T,y2:h-B,x1:-9,x2:-9,opacity:0});
+  chart.onpointermove = e => {
+    const px = e.clientX-chart.getBoundingClientRect().left;
+    const i = Math.max(0,Math.min(r.series.length-1,Math.round((px-L)/(w-L-R)*(r.series.length-1))));
+    const ago = r.series.length-1-i;
+    cur.setAttribute("x1",X(i)); cur.setAttribute("x2",X(i)); cur.setAttribute("opacity",1);
+    dot.setAttribute("cx",X(i)); dot.setAttribute("cy",Y(r.series[i]));
+    tip.textContent = `${ago?ago+(ago>1?" days":" day")+" earlier":"Latest"}: ${r.series[i].toFixed(1)} kL/h`;
+    tip.style.opacity = 1; tip.style.transform = `translateX(${Math.max(0,Math.min(w-tip.offsetWidth,X(i)-tip.offsetWidth/2))}px)`;
+  };
+  chart.onpointerleave = () => { tip.style.opacity=0; cur.setAttribute("opacity",0); dot.setAttribute("cx",X(r.series.length-1)); dot.setAttribute("cy",Y(r.series.at(-1))); };
+  chart.onpointerleave();
+  if(animate && !still){ wipe.classList.add("start"); wipe.getBoundingClientRect(); requestAnimationFrame(()=>requestAnimationFrame(()=>wipe.classList.remove("start"))); }
+}
+function detail(){
+  const r = data.rows[current], p = $("panel");
+  p.textContent = "";
+  if(tab==="why"){ const ul = el("ul"); [r.headline,...r.evidence].forEach(t=>ul.appendChild(el("li",null,t))); p.appendChild(ul); }
+  else { const a = el("p","bn",r.alert); a.lang="bn"; p.appendChild(a); }
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{
+  tab = b.dataset.tab;
+  b.parentElement.querySelectorAll("button").forEach(o=>o.setAttribute("aria-selected",o===b));
+  detail();
+}));
+let lastW = 0;
+new ResizeObserver(()=>{ if(chart.clientWidth!==lastW){ lastW=chart.clientWidth; plot(false); } }).observe(chart);
+select(0);
+document.fonts.ready.then(()=>plot(false));
+
+/* ---------------- tagline, word by word ---------------- */
+const tag = $("tagline");
+[...tag.childNodes].forEach(n=>{
+  if(n.nodeType!==3) return;
+  const frag = document.createDocumentFragment();
+  n.textContent.split(/(\s+)/).forEach(w=>frag.appendChild(/\S/.test(w) ? el("span","w",w) : document.createTextNode(w)));
+  n.replaceWith(frag);
+});
+const words = [...tag.querySelectorAll(".w")];
+if(still) words.forEach(w=>w.classList.add("lit"));
+else {
+  let queued = false;
+  const light = () => { queued=false;
+    const line = innerHeight*.72;
+    words.forEach((w,i)=>{ const b = w.getBoundingClientRect(); if(b.top + (i%9)*6 < line) w.classList.add("lit"); });
+    if(words.every(w=>w.classList.contains("lit"))) removeEventListener("scroll",onScroll);
+  };
+  const onScroll = () => { if(!queued){ queued=true; requestAnimationFrame(light); } };
+  words.forEach((w,i)=>w.style.transitionDelay = i%9*70+"ms");
+  addEventListener("scroll",onScroll,{passive:true}); light();
+}
+
+/* ---------------- reveal once ---------------- */
+const rev = new IntersectionObserver((es,o)=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add("in"); o.unobserve(e.target); } }),{rootMargin:"0px 0px -10% 0px"});
+document.querySelectorAll(".reveal").forEach(x=>rev.observe(x));
 
 /* ---------------- dot evidence ---------------- */
 const sets = { bill:{total:475,dots:"billDots",num:"billN",shown:67}, cold:{total:142,dots:"coldDots",num:"coldN",shown:91} };
-/* a fixed shuffle so the filled dots spread across the grid */
+/* a fixed shuffle so the lit dots spread across the grid */
 const order = n => { const a = Array.from({length:n},(_,i)=>i); let seed = n;
   const rnd = () => (seed = (seed*16807)%2147483647)/2147483647;
   for(let i=n-1;i>0;i--){ const j = Math.floor(rnd()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
-for(const [key,s] of Object.entries(sets)){
-  const box = document.getElementById(s.dots);
+for(const s of Object.values(sets)){
+  const box = $(s.dots);
   for(let i=0;i<s.total;i++) box.appendChild(el("i"));
   s.order = order(s.total); s.cells = box.children;
   s.order.forEach((c,i)=>s.cells[c].classList.toggle("on", i<s.shown));
 }
 document.querySelectorAll(".switch button").forEach(b=>b.addEventListener("click",()=>{
-  const s = sets[b.dataset.set], to = +b.dataset.n, from = s.shown, num = document.getElementById(s.num);
+  const s = sets[b.dataset.set], to = +b.dataset.n, from = s.shown, num = $(s.num);
   b.parentElement.querySelectorAll("button").forEach(o=>o.setAttribute("aria-pressed", o===b));
   s.shown = to;
-  s.order.forEach((c,i)=>{ const cell = s.cells[c];
-    cell.style.transitionDelay = still ? "0s" : `${Math.max(0, to>from ? i-from : from-i)*(.7/Math.max(1,Math.abs(to-from)))}s`;
-    cell.classList.toggle("on", i<to); });
+  s.order.forEach((c,i)=>s.cells[c].classList.toggle("on", i<to));
   if(still){ num.textContent = to; return; }
   const t0 = performance.now();
-  (function tick(t){ const k = Math.min(1,(t-t0)/800); num.textContent = Math.round(from+(to-from)*k); if(k<1 && s.shown===to) requestAnimationFrame(tick); })(t0);
+  (function tick(t){ const k = Math.max(0,Math.min(1,(t-t0)/600)); num.textContent = Math.round(from+(to-from)*(1-(1-k)**3)); if(k<1 && s.shown===to) requestAnimationFrame(tick); })(t0);
 }));
 </script>
 </body>
