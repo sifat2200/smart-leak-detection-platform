@@ -1,6 +1,6 @@
 # Water leak prioritization for a utility control room
 
-**[Live website](https://sifat2200.github.io/smart-leak-detection-platform/)** | **[Demo video](docs/media/demo.mp4)** | **[Final test results](docs/FINAL_TEST_RESULTS.md)**
+**[Live website](https://sifat2200.github.io/smart-leak-detection-platform/)** | **[Demo video](https://sifat2200.github.io/smart-leak-detection-platform/media/demo.mp4)** | **[Final test results](docs/FINAL_TEST_RESULTS.md)**
 
 A decision-support platform that ranks district metered areas (DMAs) for leak investigation, together with a
 study of how far its leak detection can be trusted.
