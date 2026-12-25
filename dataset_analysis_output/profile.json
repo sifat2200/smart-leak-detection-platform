@@ -1,0 +1,113 @@
+{
+  "metrics_rows": 241,
+  "metrics_by_source": {
+    "generated": 224,
+    "sample": 17
+  },
+  "metrics_missing": 0,
+  "metrics_dup_dma_ts": 0,
+  "metrics_night_above_inflow24": 0,
+  "metrics_negative_loss": 9,
+  "rows_per_dma": {
+    "DMA-BRD-005": 29,
+    "DMA-DHN-003": 32,
+    "DMA-GUL-014": 32,
+    "DMA-JTR-002": 29,
+    "DMA-MDP-007": 32,
+    "DMA-MDP-019": 29,
+    "DMA-MOT-012": 29,
+    "DMA-UTT-011": 29
+  },
+  "synth_raw_rows": 2400,
+  "synth_scored_rows": 2120,
+  "synth_dropped_no_baseline": 280,
+  "synth_missing_features": 0,
+  "synth_dup_rows": 0,
+  "class_counts": {
+    "normal": 1736,
+    "leak": 297,
+    "billing": 45,
+    "surge": 35,
+    "leak_surge": 7
+  },
+  "first_event_day": 30,
+  "scored_rows_before_day30": 920,
+  "nonnormal_before_day30": 0,
+  "billing_unflagged": 4,
+  "billing_total": 45,
+  "leak_days": 304,
+  "leak_days_below_8pct": 11,
+  "night_flow_at_cap": 0,
+  "high_corr_pairs": [
+    [
+      "nf_ratio",
+      "nf_z",
+      1.0
+    ]
+  ],
+  "ranges": {
+    "nf_ratio": {
+      "min": -0.073,
+      "median": 0.005,
+      "max": 0.715
+    },
+    "nf_z": {
+      "min": -2.419,
+      "median": 0.149,
+      "max": 23.835
+    },
+    "loss_z": {
+      "min": -40.531,
+      "median": 0.059,
+      "max": 40.761
+    },
+    "cons_z": {
+      "min": -4.384,
+      "median": 0.094,
+      "max": 42.782
+    },
+    "inflow_z": {
+      "min": -4.422,
+      "median": 0.307,
+      "max": 22.683
+    },
+    "d_cons_pct": {
+      "min": -0.277,
+      "median": 0.003,
+      "max": 0.414
+    },
+    "d_inflow_pct": {
+      "min": -0.192,
+      "median": 0.003,
+      "max": 0.263
+    },
+    "d_nf_pct": {
+      "min": -0.395,
+      "median": 0.002,
+      "max": 0.467
+    },
+    "cusum": {
+      "min": 0.0,
+      "median": 0.0,
+      "max": 207.498
+    }
+  },
+  "shift_std_normal_days": {
+    "nf_ratio": [
+      0.021,
+      0.031
+    ],
+    "nf_z": [
+      0.696,
+      0.991
+    ],
+    "loss_z": [
+      0.423,
+      0.673
+    ],
+    "cons_z": [
+      1.167,
+      1.153
+    ]
+  }
+}
