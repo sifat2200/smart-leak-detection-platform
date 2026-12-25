@@ -31,6 +31,8 @@ On 30 validation seeds, a leak was running on 475 of 1,750 billing days:
 
 The fix judges a billing day on night flow, which billing does not affect in this simulator.
 
+![Leaks caught on billing days before and after the fix](docs/plots/billing_fix.png)
+
 ### 2. A simple model beat the hand-written rules
 
 Logistic regression against the rules on leak F1, with the metric and test
@@ -46,6 +48,12 @@ makes more wrong leak calls. The app still uses the rules, because an operator c
 [Full results](docs/FINAL_TEST_RESULTS.md). The repository's history starts after this run, so it does not by
 itself prove that the plan came first.
 
+![Final test: rules against logistic regression](docs/plots/final_test.png)
+
+On the validation seeds, random forest has the best macro-F1 but a lower leak F1 than the rules:
+
+![Six methods on the validation seeds](docs/plots/model_comparison.png)
+
 ### 3. Leaks already running at the start are mostly invisible to the rules
 
 Detection compares each DMA with its own recent past. When leaks may [start on any day](docs/HARDER_VARIANT_RESULTS.md),
@@ -55,6 +63,12 @@ Almost all of the loss is in leaks with under 7 days of clean history: the rules
 A [check that needs no history](docs/COLD_START_RESULTS.md) (night flow relative to inflow) was tried and
 **not adopted**. At its strictest tried threshold it cut the missed leaks from 91 to 54, but raised leak calls on
 leak-free days from 0.13% to 1.87%.
+
+![Leak days flagged by length of clean history](docs/plots/harder_variant.png)
+
+![Missed cold-start leaks against false alarms](docs/plots/cold_start_tradeoff.png)
+
+The plots are drawn from the result files by `python -m scripts.make_plots`. [Data exploration plots](dataset_analysis_output/plots/) are also in the repository; they were made before the billing-day fix.
 
 ## Screenshots
 
@@ -78,6 +92,43 @@ These are from the project website, which shows real output of the platform on s
 
 <p align="center"><img src="docs/media/mobile.png" alt="Website on a phone" width="300"></p>
 
+## Architecture
+
+```mermaid
+flowchart LR
+    DATA["Synthetic data<br/>flow, pressure, work orders,<br/>citizen reports"] --> ING["Ingest and validation<br/>bad rows rejected"]
+    ING --> DB[("SQLite")]
+    DB --> T["Temporal<br/>leak, billing or surge"]
+    DB --> H["Hydraulic<br/>pressure, work orders"]
+    DB --> R["Citizen reports<br/>Bangla, English, Banglish"]
+    DB --> I["Impact<br/>loss, critical sites"]
+    T --> F["Fusion policy F1 to F7<br/>confidence, review flags"]
+    H --> F
+    R --> F
+    I --> F
+    F --> API["FastAPI<br/>ranked queue"]
+    API --> UI["Streamlit operator app"]
+    UI --> P["A person decides<br/>and assigns a crew"]
+    P --> C["Cases and audit trail"]
+    C --> DB
+    API --> M["Prometheus and Grafana"]
+```
+
+How the models are evaluated:
+
+```mermaid
+flowchart LR
+    SIM["Simulator"] --> TR["Seed 42<br/>training"]
+    SIM --> VAL["Seeds 100 to 129<br/>validation"]
+    SIM --> FIN["Seeds 200 to 229<br/>final test, used once"]
+    TR --> MOD["Logistic regression,<br/>random forest,<br/>decision tree"]
+    MOD --> VAL
+    VAL --> PLAN["Test plan written down"]
+    PLAN --> FIN
+```
+
+The [full architecture](docs/ARCHITECTURE.md) covers data flow, degraded modes and deployment.
+
 ## How it works
 
 | Part | What it does |
@@ -89,7 +140,7 @@ These are from the project website, which shows real output of the platform on s
 | Fusion | Conflict rules, confidence caps, human-review flags, degraded and fallback modes |
 
 FastAPI and SQLite behind a Streamlit operator UI, with Prometheus and Grafana monitoring. See
-[architecture](docs/ARCHITECTURE.md), [fusion rules](docs/INTELLIGENCE_AND_FUSION.md) and
+[fusion rules](docs/INTELLIGENCE_AND_FUSION.md) and
 [review boundaries](docs/RESPONSIBLE_DESIGN.md).
 
 ## Run it
@@ -171,7 +222,7 @@ app/          ingest, four roles, fusion, scenarios, cases, API
 ui/           Streamlit operator app
 scripts/      validation and experiments
 tests/        test suite
-docs/         design notes, validation results, API contract, website and its media
+docs/         design notes, validation results, API contract, plots, website and its media
 Data_Pack/    synthetic starter data and scenarios
 data/         generated history
 docker/, monitoring/, loadtest/, mock/
