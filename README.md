@@ -13,28 +13,6 @@ performance in a real utility.
 
 [![Walkthrough of the project website](docs/media/demo.gif)](https://sifat2200.github.io/smart-leak-detection-platform/)
 
-## Screenshots
-
-These are from the project website, which shows real output of the platform on synthetic data.
-
-![Website home page](docs/media/home.png)
-
-**The street at night**: windows go dark, but one buried pipe keeps leaking. This drawing is an illustration, not measured data.
-
-![Street water network at 3 a.m. with a suspected leak](docs/media/street.png)
-
-**Tonight's queue**: each area with its night flow, confidence and reasons.
-
-![Ranked queue with the detail of one area](docs/media/queue.png)
-
-**Findings**: the billing day fix, the final model test and the open limit.
-
-![Billing days were hiding running leaks](docs/media/billing-fix.png)
-![Logistic regression against the hand written rules](docs/media/model-test.png)
-![Leaks that are still missed](docs/media/limits.png)
-
-<p align="center"><img src="docs/media/mobile.png" alt="Website on a phone" width="300"></p>
-
 ## What the evaluation found
 
 ### 1. The labels hid leaks on billing days
@@ -75,6 +53,28 @@ Almost all of the loss is in leaks with under 7 days of clean history: the rules
 A [check that needs no history](docs/COLD_START_RESULTS.md) (night flow relative to inflow) was tried and
 **not adopted**. At its strictest tried threshold it cut the missed leaks from 91 to 54, but raised leak calls on
 leak-free days from 0.13% to 1.87%.
+
+## Screenshots
+
+These are from the project website, which shows real output of the platform on synthetic data.
+
+![Website home page](docs/media/home.png)
+
+**The street at night**: windows go dark, but one buried pipe keeps leaking. This drawing is an illustration, not measured data.
+
+![Street water network at 3 a.m. with a suspected leak](docs/media/street.png)
+
+**Tonight's queue**: each area with its night flow, confidence and reasons.
+
+![Ranked queue with the detail of one area](docs/media/queue.png)
+
+**Findings**: the billing day fix, the final model test and the open limit.
+
+![Billing days were hiding running leaks](docs/media/billing-fix.png)
+![Logistic regression against the hand written rules](docs/media/model-test.png)
+![Leaks that are still missed](docs/media/limits.png)
+
+<p align="center"><img src="docs/media/mobile.png" alt="Website on a phone" width="300"></p>
 
 ## How it works
 
