@@ -8,6 +8,8 @@ study of how far its leak detection can be trusted.
 It combines daily flow metrics, pressure events, work orders and citizen reports (Bangla, English, Banglish)
 into an explainable queue. People make every dispatch decision.
 
+Built for **NeuraHack 2026** by **Team PromptX**: Md. Shefatullah Bin Sadik and Deb Aditya Barua.
+
 **All data is synthetic.** Every result below comes from the project's own simulator and says nothing about
 performance in a real utility.
 
@@ -181,7 +183,7 @@ More: [data note](docs/DATA_NOTE.md), [validation approach](docs/VALIDATION.md),
 
 ## Origin
 
-The platform began as a two-person entry for the NeuraHack 2026 final, and `Data_Pack/` is the synthetic starter
+Team PromptX (Md. Shefatullah Bin Sadik and Deb Aditya Barua) built the platform for the NeuraHack 2026 final, and `Data_Pack/` is the synthetic starter
 data for that event. Some documents in `docs/` still follow the event's rulebook. The evaluation work above was
 added afterwards.
 
