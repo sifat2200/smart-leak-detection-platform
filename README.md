@@ -239,3 +239,10 @@ data for that event. Some documents in `docs/` still follow the event's rulebook
 added afterwards.
 
 Maintained by Md. Shefatullah Bin Sadik.
+
+## License
+
+[Apache License 2.0](LICENSE). Copyright 2026 Md. Shefatullah Bin Sadik and Deb Aditya Barua.
+
+The license does not cover `Data_Pack/`, the synthetic starter data for NeuraHack 2026, which remains subject to the
+organisers' terms. See [NOTICE](NOTICE).
